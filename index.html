@@ -106,7 +106,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <p class="small">改學年度會切換到該學年度資料（新學年請先匯入 v9.6 或建立每日日曆）；單價改了全表即時重算。</p></div></section>
 
 <section id="t-daily" class="hide"><div class="card">
-<h3>每日用餐明細（供餐勾選、四類增減退餐、換麵包僅扣天天安心）</h3>
+<h3>每日用餐明細（供餐勾選、公司供餐基燃費撥付、四類增減退餐、換麵包僅扣天天安心）</h3>
 <div class="toolbar noprint">月份 <select id="dailyMonth" onchange="renderDaily()"></select>
 <button class="primary" onclick="saveDaily()">💾 儲存本月明細</button>
 <button onclick="exportDailyExcel(false)">⬇️ 本月 Excel</button>
@@ -114,7 +114,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <button onclick="window.print()">🖨️ 列印本月</button>
 <button onclick="generateDaily(false)">🗓️ 建立本學年日曆（8/30–6/30）</button>
 <span id="dailyMsg"></span></div>
-<p class="small">實計人數＝基數＋固定星期師（週一至週五）＋增減，停餐日為 0；請假退餐填負數（午餐與安心皆扣），換麵包填正數（只扣天天安心、不扣午餐費）。週六活動供餐把「供餐」打勾，固定星期師週六不自動加計、需要時填增減。</p>
+<p class="small">實計人數＝基數＋固定星期師（週一至週五）＋增減，停餐日為 0；請假退餐填負數（午餐與安心皆扣），換麵包填正數（只扣天天安心、不扣午餐費）。週六活動供餐把「供餐」打勾，固定星期師週六不自動加計、需要時填增減。學校設備故障、改由團膳公司煮好送來時，再勾「公司供餐」：該日基燃費（依計收範圍人次×基燃費單價）自動列入午餐費對帳單撥付廠商，並在基燃費收支列為支出，原午餐費公式不變。</p>
 <div id="dailyStats"></div><table id="dailyTbl"></table>
 </div></section>
 
@@ -160,7 +160,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 數量 <input id="feQty" class="num"> 單價 <input id="fePrice" class="num"> 金額 <input id="feAmount" class="num">
 <input id="feNote" placeholder="備註">
 <button class="primary" onclick="addFuelExpense()">＋ 新增支出</button></div>
-<p class="small">金額填發票／收據實際金額；數量×單價僅供檢核，相差超過 1 元會標 ⚠。</p>
+<p class="small">金額填發票／收據實際金額；數量×單價僅供檢核，相差超過 1 元會標 ⚠。公司供餐撥付由每日明細勾選自動產生支出列，不用在此重複登記。</p>
 </div></section>
 
 <section id="t-a3" class="hide">
@@ -279,7 +279,7 @@ function shortName(n){return n.replace('年','').replace('班','')}
 const MONTH_ORDER=[8,9,10,11,12,1,2,3,4,5,6];
 const UPPER_MONTHS=[8,9,10,11,12,1],LOWER_MONTHS=[2,3,4,5,6];
 const ANXIN1_MONTHS=[8,9,10,11,12],ANXIN2_MONTHS=[1,2,3,4,5,6];
-const FUEL_CATS=['柴油','瓦斯','廚房必需品','全校加菜','設備修繕','其他'];
+const FUEL_CATS=['柴油','瓦斯','廚房必需品','全校加菜','設備修繕','公司供餐撥付','其他'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(+n||0).toLocaleString('zh-TW');
 const dparts=iso=>{const[a,b,c]=String(iso).slice(0,10).split('-').map(Number);return{y:a,m:b,d:c}};
@@ -310,17 +310,22 @@ function calcDailyRow(row,bt,fx,prices){
   subsidy:Math.max(0,actual.subsidy-bread.subsidy),self:Math.max(0,actual.self-bread.self)}
   :{elem:0,kinder:0,subsidy:0,self:0};
  const total=actual.elem+actual.kinder+actual.subsidy+actual.self;
+ const company=serving&&!!row.company_serving;
  const fee=actual.elem*(+prices.elem_price||0)+actual.kinder*(+prices.kinder_price||0)
   +(actual.subsidy+actual.self)*(+prices.staff_price||0);
  return{...row,weekday:wd,month:monthOf(row.date),fixedSub:fxSub,fixedSelf:fxSelf,
   fixedTotal:fxSub+fxSelf,actual,bread,breadTotal:bread.elem+bread.kinder+bread.subsidy+bread.self,
-  anxin,total,fee,
+  anxin,total,fee,company,
+  companyTotal:company?total:0,companyStaff:company?actual.subsidy+actual.self:0,
+  companySelf:company?actual.self:0,
   anxinSubsidyAmt:(anxin.elem+anxin.kinder+anxin.subsidy)*(+prices.安心_subsidy||0),
   anxinSelfAmt:anxin.self*(+prices.安心_self||0)}}
 function aggregateCalc(rows){
- const a={days:0,elem:0,kinder:0,subsidy:0,self:0,total:0,fee:0,bread:0,
+ const a={days:0,elem:0,kinder:0,subsidy:0,self:0,total:0,fee:0,bread:0,companyDays:0,
+  companyTotal:0,companyStaff:0,companySelf:0,
   anxinElem:0,anxinKinder:0,anxinSubsidy:0,anxinSelf:0,anxinSubsidyAmt:0,anxinSelfAmt:0,fixed:0};
- for(const r of rows){if(r.serving)a.days++;
+ for(const r of rows){if(r.serving)a.days++;if(r.company)a.companyDays++;
+  a.companyTotal+=r.companyTotal||0;a.companyStaff+=r.companyStaff||0;a.companySelf+=r.companySelf||0;
   a.elem+=r.actual.elem;a.kinder+=r.actual.kinder;a.subsidy+=r.actual.subsidy;a.self+=r.actual.self;
   a.total+=r.total;a.fee+=r.fee;a.bread+=r.serving?r.breadTotal:0;a.fixed+=r.fixedTotal;
   a.anxinElem+=r.anxin.elem;a.anxinKinder+=r.anxin.kinder;
@@ -328,6 +333,11 @@ function aggregateCalc(rows){
   a.anxinSubsidyAmt+=r.anxinSubsidyAmt;a.anxinSelfAmt+=r.anxinSelfAmt}
  a.anxinTotal=a.anxinElem+a.anxinKinder+a.anxinSubsidy+a.anxinSelf;
  a.anxinAmt=a.anxinSubsidyAmt+a.anxinSelfAmt;return a}
+function fuelChargePersons(scope,agg){return scope&&scope.startsWith('全體')?agg.subsidy+agg.self
+ :scope&&scope.startsWith('僅自付')?agg.self:agg.total}
+function companyFuelOf(scope,agg,price){const persons=scope&&scope.startsWith('全體')?agg.companyStaff
+ :scope&&scope.startsWith('僅自付')?agg.companySelf:agg.companyTotal;
+ return{days:agg.companyDays,persons,amount:persons*(+price||0)}}
 function monthlyReportOf(calc,monthly){
  const organic={};monthly.forEach(r=>organic[r.month]=+r.organic_deduction||0);
  return MONTH_ORDER.map(m=>{const a=aggregateCalc(calc.filter(r=>r.month===m));
@@ -358,21 +368,26 @@ function fuelReportOf(calc,monthlyRep,expenses,settings){
  const scope=settings.fuel_scope||'全校師生（學生＋全體教職員）';
  const price=+settings.fuel_price||0;
  const months=monthlyRep.map(r=>{
-  const charge=scope.startsWith('全校')?r.total
-   :scope.startsWith('全體')?r.subsidy+r.self:r.self;
+  const charge=fuelChargePersons(scope,r);
+  const comp=companyFuelOf(scope,aggregateCalc(calc.filter(x=>x.month===r.month)),price);
   return{month:r.month,days:r.days,total:r.total,charge,income:charge*price,
-   selfFuel:r.self*price}});
+   selfFuel:r.self*price,companyDays:comp.days,companyPersons:comp.persons,transfer:comp.amount}});
  const exp=expenses.map(e=>({...e,month:e.date?monthOf(e.date):null,
   semester:e.date?semesterOfMonth(monthOf(e.date)):null,amount:+e.amount||0}));
+ const trUpper=sum(months.filter(r=>semesterOfMonth(r.month)==='upper'),r=>r.transfer);
+ const trLower=sum(months.filter(r=>semesterOfMonth(r.month)==='lower'),r=>r.transfer);
  const cat=FUEL_CATS.map(c=>{const rows=exp.filter(e=>e.category===c);
-  return{category:c,upper:sum(rows.filter(e=>e.semester==='upper'),e=>e.amount),
-   lower:sum(rows.filter(e=>e.semester==='lower'),e=>e.amount),
-   total:sum(rows,e=>e.amount)}});
+  const auto=c==='公司供餐撥付';
+  return{category:c,upper:sum(rows.filter(e=>e.semester==='upper'),e=>e.amount)+(auto?trUpper:0),
+   lower:sum(rows.filter(e=>e.semester==='lower'),e=>e.amount)+(auto?trLower:0),
+   total:sum(rows,e=>e.amount)+(auto?trUpper+trLower:0)}});
  const incUpper=sum(months.filter(r=>semesterOfMonth(r.month)==='upper'),r=>r.income);
  const incLower=sum(months.filter(r=>semesterOfMonth(r.month)==='lower'),r=>r.income);
  const expUpper=sum(cat,r=>r.upper),expLower=sum(cat,r=>r.lower);
+ const manualExpTotal=sum(exp,e=>e.amount);
  const opening=+settings.fuel_opening_balance||0;
- return{scope,price,months,expenses:exp,cat,opening,
+ return{scope,price,months,expenses:exp,cat,opening,transferUpper:trUpper,transferLower:trLower,
+  transferTotal:trUpper+trLower,manualExpTotal,
   incUpper,incLower,incTotal:incUpper+incLower,expUpper,expLower,expTotal:expUpper+expLower,
   balUpper:opening+incUpper-expUpper,balLower:opening+incUpper+incLower-expUpper-expLower}}
 /*CORE_END*/
@@ -451,7 +466,7 @@ function renderOverview(){
   ['月報表合計人次＝每日明細總人次',yr.total===all.total,fmt(yr.total)+' / '+fmt(all.total)],
   ['天天安心雙期合計＝每日安心金額',a1.anxinAmt+a2.anxinAmt===all.anxinAmt,fmt(a1.anxinAmt+a2.anxinAmt)+' / '+fmt(all.anxinAmt)],
   ['出納拆帳（上學期）＝清冊應收合計',cashAmt===cashSplit,fmt(cashAmt)+' 元'],
-  ['基燃費分類彙總＝支出明細合計',fuel.expTotal===sum(FUEL_EXP,e=>+e.amount||0),fmt(fuel.expTotal)+' 元（'+FUEL_EXP.length+' 筆）'],
+  ['基燃費分類彙總＝手動支出＋公司供餐撥付',fuel.expTotal===fuel.manualExpTotal+fuel.transferTotal,fmt(fuel.expTotal)+' 元（手動 '+FUEL_EXP.length+' 筆 '+fmt(fuel.manualExpTotal)+'＋公司供餐撥付 '+fmt(fuel.transferTotal)+'）'],
   ['名冊全週自付人數＝基數表自付教職',rosterFullSelf===bt.self,'名冊 '+rosterFullSelf+' 人 / 基數 '+bt.self+' 人'],
   ['名冊全週補助人數＝基數表補助教職',rosterFullSub===bt.subsidy,'名冊 '+rosterFullSub+' 人 / 基數 '+bt.subsidy+' 人'],
   ['名冊固定星期人數＝固定星期表人數',rosterFixed===fixedPeople,'名冊 '+rosterFixed+' 人 / 固定表 '+fixedPeople+' 人']];
@@ -513,15 +528,18 @@ function renderDaily(){
   +'<span class="stat">原午餐費 <b>'+fmt(a.fee)+'</b> 元</span>'
   +'<span class="stat">換麵包扣除 <b>'+fmt(a.bread)+'</b> 人次</span>'
   +'<span class="stat">安心補助/自付 <b>'+fmt(a.anxinSubsidyAmt)+' / '+fmt(a.anxinSelfAmt)+'</b> 元</span>'
+  +(()=>{const c=companyFuelOf(SETTINGS.fuel_scope,a,prices().fuel_price);
+    return '<span class="stat">🏭 公司供餐 <b>'+c.days+'</b> 天，基燃費撥付廠商 <b>'+fmt(c.amount)+'</b> 元（'+fmt(c.persons)+' 人次×'+prices().fuel_price+'）</span>'})()
   +(calc.length?'':'<div class="warn">本月尚無每日資料，請匯入 v9.6 或按「建立本學年日曆」。</div>');
  const numInp=(r,k)=>'<td><input class="num" style="width:52px" data-date="'+r.date+'" data-k="'+k+'" value="'+(r[k]||0)+'" oninput="recalcDailyDom()"></td>';
- $('dailyTbl').innerHTML='<tr><th>日期</th><th>星期</th><th>供餐</th>'
+ $('dailyTbl').innerHTML='<tr><th>日期</th><th>星期</th><th>供餐</th><th title="學校設備故障、團膳公司煮好送來，該日基燃費撥付廠商">公司供餐</th>'
   +'<th>國小增減</th><th>幼生增減</th><th>補師增減</th><th>自師增減</th>'
   +'<th>實計國小</th><th>實計幼生</th><th>實計補師</th><th>實計自師</th><th>當日總人數</th><th>原午餐費</th>'
   +'<th>換麵包國小</th><th>換麵包幼生</th><th>換麵包補師</th><th>換麵包自師</th>'
   +'<th>安心補助</th><th>安心自付</th><th>固定師</th><th class="left">備註</th></tr>'
   +calc.map(r=>'<tr data-row="'+r.date+'"><td>'+r.date.slice(5)+'</td><td>'+WEEK_LB[r.weekday]+'</td>'
    +'<td><input type="checkbox" data-date="'+r.date+'" data-k="serving" '+(r.serving?'checked':'')+' onchange="recalcDailyDom()"></td>'
+   +'<td><input type="checkbox" data-date="'+r.date+'" data-k="company_serving" '+(r.company_serving?'checked':'')+' onchange="recalcDailyDom()" title="公司供餐：該日基燃費撥付廠商"></td>'
    +['adj_elem','adj_kinder','adj_subsidy','adj_self'].map(k=>numInp(r,k)).join('')
    +'<td data-c="elem">'+r.actual.elem+'</td><td data-c="kinder">'+r.actual.kinder+'</td>'
    +'<td data-c="subsidy">'+r.actual.subsidy+'</td><td data-c="self">'+r.actual.self+'</td>'
@@ -531,7 +549,7 @@ function renderDaily(){
    +'<td data-c="anxinSelf" class="money">'+fmt(r.anxinSelfAmt)+'</td>'
    +'<td data-c="fixed">'+r.fixedTotal+'</td>'
    +'<td class="left"><input class="note" data-date="'+r.date+'" data-k="note" value="'+esc(r.note||'')+'"></td></tr>').join('')
-  +'<tr class="grand"><td colspan="3">本月合計（供餐 '+a.days+' 天）</td><td colspan="4"></td>'
+  +'<tr class="grand"><td colspan="4">本月合計（供餐 '+a.days+' 天，公司供餐 '+a.companyDays+' 天）</td><td colspan="4"></td>'
   +'<td>'+fmt(a.elem)+'</td><td>'+fmt(a.kinder)+'</td><td>'+fmt(a.subsidy)+'</td><td>'+fmt(a.self)+'</td>'
   +'<td>'+fmt(a.total)+'</td><td class="money">'+fmt(a.fee)+'</td><td colspan="4">換麵包 '+fmt(a.bread)+'</td>'
   +'<td class="money">'+fmt(a.anxinSubsidyAmt)+'</td><td class="money">'+fmt(a.anxinSelfAmt)+'</td><td>'+fmt(a.fixed)+'</td><td></td></tr>';
@@ -539,7 +557,7 @@ function renderDaily(){
 function collectDailyDom(){
  document.querySelectorAll('#dailyTbl [data-date]').forEach(inp=>{
   const r=DAILY.find(x=>x.date===inp.dataset.date);if(!r)return;
-  if(inp.dataset.k==='serving')r.serving=inp.checked;
+  if(inp.dataset.k==='serving'||inp.dataset.k==='company_serving')r[inp.dataset.k]=inp.checked;
   else if(inp.dataset.k==='note')r.note=inp.value||null;
   else r[inp.dataset.k]=+inp.value||0})}
 function recalcDailyDom(){
@@ -555,6 +573,7 @@ async function saveDaily(){
  collectDailyDom();
  const m=+$('dailyMonth').value;
  const rows=DAILY.filter(r=>monthOf(r.date)===m).map(r=>({school_year:YEAR,date:r.date,serving:!!r.serving,
+  company_serving:!!r.company_serving,
   adj_elem:+r.adj_elem||0,adj_kinder:+r.adj_kinder||0,adj_subsidy:+r.adj_subsidy||0,adj_self:+r.adj_self||0,
   bread_elem:+r.bread_elem||0,bread_kinder:+r.bread_kinder||0,bread_subsidy:+r.bread_subsidy||0,
   bread_self:+r.bread_self||0,note:r.note||null}));
@@ -569,6 +588,7 @@ async function generateDaily(overwrite){
   const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const old=DAILY.find(r=>r.date===iso)||{};
   rows.push({school_year:YEAR,date:iso,serving:d.getDay()>=1&&d.getDay()<=5,
+   company_serving:!!old.company_serving,
    adj_elem:+old.adj_elem||0,adj_kinder:+old.adj_kinder||0,adj_subsidy:+old.adj_subsidy||0,adj_self:+old.adj_self||0,
    bread_elem:+old.bread_elem||0,bread_kinder:+old.bread_kinder||0,bread_subsidy:+old.bread_subsidy||0,
    bread_self:+old.bread_self||0,note:old.note||null})}
@@ -578,18 +598,18 @@ async function generateDaily(overwrite){
 function exportDailyExcel(fullYear){
  const m=+$('dailyMonth').value,calc=calcAll().filter(r=>fullYear||r.month===m);
  const aoa=[['海湖國民小學 '+YEAR+'學年度 每日用餐人數與費用明細表'+(fullYear?'（全學年）':'（'+m+'月）')],
-  ['日期','月份','星期','是否供餐','國小增減','幼生增減','補師增減','自師增減','實計國小生','實計幼生','實計補師','實計自師',
+  ['日期','月份','星期','是否供餐','公司供餐','國小增減','幼生增減','補師增減','自師增減','實計國小生','實計幼生','實計補師','實計自師',
    '當日總人數','原午餐費','換麵包國小','換麵包幼生','換麵包補師','換麵包自師','天天安心補助','天天安心自付','備註','安心期別','學期別','當日固定師']];
- calc.forEach(r=>aoa.push([r.date,r.month,WEEK_LB[r.weekday],r.serving?'是':'否',
+ calc.forEach(r=>aoa.push([r.date,r.month,WEEK_LB[r.weekday],r.serving?'是':'否',r.company?'是':'否',
   r.adj_elem||0,r.adj_kinder||0,r.adj_subsidy||0,r.adj_self||0,
   r.actual.elem,r.actual.kinder,r.actual.subsidy,r.actual.self,r.total,r.fee,
   r.bread.elem,r.bread.kinder,r.bread.subsidy,r.bread.self,r.anxinSubsidyAmt,r.anxinSelfAmt,
   r.note||'',anxinPeriodOfMonth(r.month),semesterOfMonth(r.month)==='upper'?'上學期':'下學期',r.fixedTotal]));
  const a=aggregateCalc(calc);
- aoa.push(['合計（供餐 '+a.days+' 天）','','','','','','','',a.elem,a.kinder,a.subsidy,a.self,a.total,a.fee,
+ aoa.push(['合計（供餐 '+a.days+' 天，公司供餐 '+a.companyDays+' 天）','','','','','','','','',a.elem,a.kinder,a.subsidy,a.self,a.total,a.fee,
   '','','','',a.anxinSubsidyAmt,a.anxinSelfAmt,'換麵包合計 '+a.bread,'','',a.fixed]);
  downloadAOA(aoa,'每日用餐明細','海湖每日用餐明細-'+YEAR+'學年度'+(fullYear?'全學年':m+'月')+'.xlsx',
-  [12,7,8,9,10,10,10,10,11,11,11,11,12,12,11,11,11,11,12,12,30,11,9,11])}
+  [12,7,8,9,10,10,10,10,10,11,11,11,11,12,12,11,11,11,11,12,12,30,11,9,11])}
 /* ===== 對帳單 ===== */
 function periodMonths(v){
 if(v==='upper')return UPPER_MONTHS;if(v==='lower')return LOWER_MONTHS;
@@ -612,6 +632,7 @@ const lv=lp.value,lm=periodMonths(lv);
 const la=aggregateCalc(calc.filter(r=>lm.includes(r.month)));
 const organic=sum(rep.filter(r=>lm.includes(r.month)),r=>r.organic);
 const staffCount=la.subsidy+la.self;
+const compFuel=companyFuelOf(SETTINGS.fuel_scope,la,pr.fuel_price);
 let h='<p><b>'+esc(SETTINGS.school_name||'海湖國民小學')+' '+YEAR+'學年度 午餐費廠商對帳統計表</b>　團膳廠商：'
 +esc(SETTINGS.vendor||'')+'　期間：'+periodLabel(lv)+'　本期供餐日數：<b>'+la.days+'</b> 天</p>';
 h+='<table><tr><th>項次</th><th class="left">計費對象類別</th><th>用餐總人次</th><th>單價（元/餐）</th><th>應計金額（元）</th></tr>'
@@ -620,7 +641,11 @@ h+='<table><tr><th>項次</th><th class="left">計費對象類別</th><th>用餐
 +'<tr><td>3</td><td class="left">全體教職員（含補助、自付與固定星期老師）</td><td>'+fmt(staffCount)+'</td><td>'+pr.staff_price+'</td><td class="money">'+fmt(staffCount*pr.staff_price)+'</td></tr>'
 +'<tr class="subtotal"><td colspan="2" class="left">原午餐費小計</td><td>'+fmt(la.total)+'</td><td>—</td><td class="money">'+fmt(la.fee)+'</td></tr>'
 +'<tr><td colspan="4" class="left">減：代買有機蔬菜費用扣款（連動總覽月報表）</td><td class="money">-'+fmt(organic)+'</td></tr>'
-+'<tr class="grand"><td colspan="4" class="left">實付廠商午餐費淨額（請依此金額開立午餐費收據）</td><td class="money">'+fmt(la.fee-organic)+'</td></tr></table>';
++'<tr class="subtotal"><td colspan="4" class="left">實付廠商午餐費淨額</td><td class="money">'+fmt(la.fee-organic)+'</td></tr>'
++'<tr><td colspan="2" class="left">加：公司供餐基燃費撥付（學校設備故障、廠商公司供餐 '+compFuel.days+' 天）</td><td>'+fmt(compFuel.persons)+'</td><td>'+pr.fuel_price+'</td><td class="money">'+fmt(compFuel.amount)+'</td></tr>'
++'<tr class="grand"><td colspan="4" class="left">本期應付廠商合計（午餐費淨額＋公司供餐基燃費撥付，請依此金額開立收據）</td><td class="money">'+fmt(la.fee-organic+compFuel.amount)+'</td></tr></table>'
++(compFuel.days?'<p class="small">🏭 公司供餐日：'+calc.filter(r=>lm.includes(r.month)&&r.company).map(r=>r.date.slice(5)+'（'+fmt(companyFuelOf(SETTINGS.fuel_scope,aggregateCalc([r]),pr.fuel_price).persons)+' 人次）').join('、')
+ +'，基燃費依計收範圍「'+esc(SETTINGS.fuel_scope||'全校師生（學生＋全體教職員）')+'」人次×'+pr.fuel_price+' 元撥付廠商；基燃費收支同步列為支出。</p>':'');
 if(lm.length===1){
 const rows=calc.filter(r=>r.month===lm[0]);
 const fx=fixedAdditionsOf(fixedWeekday());
@@ -628,13 +653,13 @@ h+='<h3>'+lm[0]+'月 每日用餐人數核對明細</h3>'
 +'<p class="small">每週固定星期用餐老師（已加計於教職員）：週一 +'+(fx.subsidy[1]+fx.self[1])
 +'｜週二 +'+(fx.subsidy[2]+fx.self[2])+'｜週三 +'+(fx.subsidy[3]+fx.self[3])
 +'｜週四 +'+(fx.subsidy[4]+fx.self[4])+'｜週五 +'+(fx.subsidy[5]+fx.self[5])+'（週六日不自動加計）</p>'
-+'<table><tr><th>日期</th><th>星期</th><th>供餐</th><th>國小生</th><th>幼生</th><th>教職員（含固定師）</th>'
++'<table><tr><th>日期</th><th>星期</th><th>供餐</th><th>公司供餐</th><th>國小生</th><th>幼生</th><th>教職員（含固定師）</th>'
 +'<th>其中固定星期師</th><th>當日總人數</th><th>當日午餐費</th><th class="left">備註</th></tr>'
-+rows.map(r=>'<tr><td>'+r.date+'</td><td>'+WEEK_LB[r.weekday]+'</td><td>'+(r.serving?'是':'否')+'</td>'
++rows.map(r=>'<tr><td>'+r.date+'</td><td>'+WEEK_LB[r.weekday]+'</td><td>'+(r.serving?'是':'否')+'</td><td>'+(r.company?'🏭 是':'否')+'</td>'
 +'<td>'+r.actual.elem+'</td><td>'+r.actual.kinder+'</td><td>'+(r.actual.subsidy+r.actual.self)+'</td>'
 +'<td>'+r.fixedTotal+'</td><td><b>'+r.total+'</b></td><td class="money">'+fmt(r.fee)+'</td>'
 +'<td class="left">'+esc(r.note||'')+'</td></tr>').join('')
-+'<tr class="grand"><td colspan="2">當月明細合計</td><td>'+la.days+'</td><td>'+fmt(la.elem)+'</td><td>'+fmt(la.kinder)
++'<tr class="grand"><td colspan="2">當月明細合計</td><td>'+la.days+'</td><td>'+la.companyDays+' 天</td><td>'+fmt(la.elem)+'</td><td>'+fmt(la.kinder)
 +'</td><td>'+fmt(staffCount)+'</td><td>'+fmt(la.fixed)+'</td><td>'+fmt(la.total)+'</td><td class="money">'+fmt(la.fee)
 +'</td><td class="left">✔ 與上方小計一致</td></tr></table>'}
 $('lunchStatement').innerHTML=h;
@@ -682,6 +707,7 @@ const calc=calcAll(),pr=prices(),rep=monthlyReportOf(calc,MONTHLY);
 const v=$('lunchPeriod').value,ms=periodMonths(v);
 const a=aggregateCalc(calc.filter(r=>ms.includes(r.month)));
 const organic=sum(rep.filter(r=>ms.includes(r.month)),r=>r.organic);
+const compFuel=companyFuelOf(SETTINGS.fuel_scope,a,pr.fuel_price);
 const aoa=[[esc(SETTINGS.school_name||'海湖國民小學')+' '+YEAR+'學年度 午餐費廠商對帳統計表'],
 ['團膳廠商',SETTINGS.vendor||'','對帳期間',periodLabel(v),'本期供餐日數',a.days],[],
 ['項次','計費對象類別','用餐總人次','單價（元/餐）','應計金額（元）'],
@@ -690,12 +716,14 @@ const aoa=[[esc(SETTINGS.school_name||'海湖國民小學')+' '+YEAR+'學年度 
 [3,'全體教職員（含補助、自付與固定星期老師）',a.subsidy+a.self,pr.staff_price,(a.subsidy+a.self)*pr.staff_price],
 ['','原午餐費小計',a.total,'—',a.fee],
 ['','減：代買有機蔬菜費用扣款','','',-organic],
-['','實付廠商午餐費淨額（請依此金額開立午餐費收據）','','',a.fee-organic]];
+['','實付廠商午餐費淨額','','',a.fee-organic],
+['','加：公司供餐基燃費撥付（學校設備故障、廠商公司供餐 '+compFuel.days+' 天）',compFuel.persons,pr.fuel_price,compFuel.amount],
+['','本期應付廠商合計（午餐費淨額＋公司供餐基燃費撥付，請依此金額開立收據）','','',a.fee-organic+compFuel.amount]];
 if(ms.length===1){aoa.push([],[''+ms[0]+'月 每日用餐人數核對明細'],
-['日期','星期','供餐','國小生','幼生','教職員(含固定師)','其中：固定星期師','當日總人數','當日午餐費','備註']);
-calc.filter(r=>r.month===ms[0]).forEach(r=>aoa.push([r.date,WEEK_LB[r.weekday],r.serving?'是':'否',
+['日期','星期','供餐','公司供餐','國小生','幼生','教職員(含固定師)','其中：固定星期師','當日總人數','當日午餐費','備註']);
+calc.filter(r=>r.month===ms[0]).forEach(r=>aoa.push([r.date,WEEK_LB[r.weekday],r.serving?'是':'否',r.company?'是':'否',
 r.actual.elem,r.actual.kinder,r.actual.subsidy+r.actual.self,r.fixedTotal,r.total,r.fee,r.note||'']));
-aoa.push(['當月明細合計','',a.days,a.elem,a.kinder,a.subsidy+a.self,a.fixed,a.total,a.fee,'✔ 與上方小計完全一致'])}
+aoa.push(['當月明細合計','',a.days,a.companyDays+' 天',a.elem,a.kinder,a.subsidy+a.self,a.fixed,a.total,a.fee,'✔ 與上方小計完全一致'])}
 downloadAOA(aoa,'對帳單_午餐費','海湖午餐費對帳單-'+periodLabel(v)+'.xlsx',[14,42,14,13,16,16,16,13,13,30])}
 function exportAnxinExcel(){
 const calc=calcAll(),pr=prices(),v=$('anxinPeriod').value,ms=periodMonths(v);
@@ -814,22 +842,31 @@ function renderFuel(){
  const calc=calcAll(),rep=monthlyReportOf(calc,MONTHLY);
  const f=fuelReportOf(calc,rep,FUEL_EXP,SETTINGS);
  const mrow=r=>'<tr><td>'+r.month+' 月</td><td>'+r.days+'</td><td>'+fmt(r.total)+'</td><td>'+fmt(r.charge)
-  +'</td><td>'+f.price+'</td><td class="money"><b>'+fmt(r.income)+'</b></td><td class="money">'+fmt(r.selfFuel)+'</td></tr>';
+  +'</td><td>'+f.price+'</td><td class="money"><b>'+fmt(r.income)+'</b></td><td class="money">'+fmt(r.selfFuel)+'</td>'
+  +'<td>'+(r.companyDays||0)+' 天</td><td class="money">'+fmt(r.transfer)+'</td></tr>';
  const sub=(lb,rows)=>'<tr class="subtotal"><td class="left">'+lb+'</td><td>'+sum(rows,r=>r.days)+'</td><td>'+fmt(sum(rows,r=>r.total))
   +'</td><td>'+fmt(sum(rows,r=>r.charge))+'</td><td>—</td><td class="money">'+fmt(sum(rows,r=>r.income))
-  +'</td><td class="money">'+fmt(sum(rows,r=>r.selfFuel))+'</td></tr>';
+  +'</td><td class="money">'+fmt(sum(rows,r=>r.selfFuel))+'</td><td>'+sum(rows,r=>r.companyDays||0)+' 天</td>'
+  +'<td class="money">'+fmt(sum(rows,r=>r.transfer))+'</td></tr>';
  let h='<p><b>'+esc(SETTINGS.school_name||'海湖國民小學')+' '+YEAR+'學年度 基燃費（基礎燃料費）收支明細表</b>'
   +'　每人每餐 '+f.price+' 元　計收範圍：'+esc(f.scope)+'　期初結餘 '+fmt(f.opening)+' 元</p>';
  h+='<h3>一、基燃費收入（按月自動連動總覽月報表）</h3><table>'
-  +'<tr><th>月份</th><th>供餐日數</th><th>總用餐人次</th><th>計收人次</th><th>單價</th><th>本月基燃費收入</th><th>其中自付師燃料</th></tr>'
+  +'<tr><th>月份</th><th>供餐日數</th><th>總用餐人次</th><th>計收人次</th><th>單價</th><th>本月基燃費收入</th><th>其中自付師燃料</th><th>公司供餐</th><th>撥付廠商基燃費</th></tr>'
   +f.months.slice(0,6).map(mrow).join('')+sub('上學期小計',f.months.slice(0,6))
   +f.months.slice(6).map(mrow).join('')+sub('下學期小計',f.months.slice(6))
   +'<tr class="grand"><td class="left">全學年合計</td><td>'+sum(f.months,r=>r.days)+'</td><td>'+fmt(sum(f.months,r=>r.total))
   +'</td><td>'+fmt(sum(f.months,r=>r.charge))+'</td><td>—</td><td class="money">'+fmt(f.incTotal)
-  +'</td><td class="money">'+fmt(sum(f.months,r=>r.selfFuel))+'</td></tr></table>';
+  +'</td><td class="money">'+fmt(sum(f.months,r=>r.selfFuel))+'</td><td>'+sum(f.months,r=>r.companyDays||0)+' 天</td>'
+  +'<td class="money"><b>'+fmt(f.transferTotal)+'</b></td></tr></table>'
+  +'<p class="small">公司供餐日基燃費照常計收，改列支出撥付團膳廠商（見下方支出明細自動列），收入公式不變。</p>';
  const check=e=>(e.qty!=null&&e.unit_price!=null&&e.amount!=null)
   ?(Math.abs(e.qty*e.unit_price-e.amount)<=1?'✔':'⚠ 數量×單價='+fmt(e.qty*e.unit_price)+' ≠ 金額'):'';
- h+='<h3>二、基燃費支出明細（逐筆登記）</h3><table>'
+ const autoExp=f.months.filter(r=>r.transfer>0).map(r=>'<tr><td>—</td><td>'+r.month+'</td><td>公司供餐撥付</td>'
+  +'<td class="left">學校設備故障、廠商公司供餐基燃費撥付（'+r.companyDays+' 天，'+fmt(r.companyPersons)+' 人次×'+f.price+' 元）</td>'
+  +'<td class="left">'+esc(SETTINGS.vendor||'團膳廠商')+'</td><td>'+fmt(r.companyPersons)+'</td><td>'+f.price+'</td>'
+  +'<td class="money"><b>'+fmt(r.transfer)+'</b></td><td class="left">每日明細勾選自動產生</td>'
+  +'<td>'+(semesterOfMonth(r.month)==='upper'?'上學期':'下學期')+'</td><td>✔</td><td class="noprint"></td></tr>').join('');
+ h+='<h3>二、基燃費支出明細（逐筆登記＋公司供餐自動撥付）</h3><table>'
   +'<tr><th>日期</th><th>月份</th><th>支出類別</th><th class="left">品項／內容說明</th><th class="left">廠商／單據號碼</th>'
   +'<th>數量</th><th>單價</th><th>金額</th><th class="left">備註</th><th>學期</th><th>檢核</th><th class="noprint"></th></tr>'
   +(f.expenses.length?f.expenses.map(e=>'<tr><td>'+esc(e.date||'')+'</td><td>'+(e.month||'')+'</td><td>'+esc(e.category||'')
@@ -837,8 +874,8 @@ function renderFuel(){
    +'<td>'+(e.qty??'')+'</td><td>'+(e.unit_price??'')+'</td><td class="money"><b>'+fmt(e.amount)+'</b></td>'
    +'<td class="left">'+esc(e.note||'')+'</td><td>'+(e.semester==='upper'?'上學期':e.semester==='lower'?'下學期':'')
    +'</td><td>'+check(e)+'</td><td class="noprint"><button onclick="delFuelExpense(\''+e.id+'\')">刪除</button></td></tr>').join('')
-   :'<tr><td colspan="12">尚無支出登記（下方新增）</td></tr>')
-  +'<tr class="grand"><td colspan="7" class="left">支出合計（已登記 '+f.expenses.length+' 筆）</td><td class="money">'+fmt(f.expTotal)+'</td><td colspan="4"></td></tr></table>';
+   :'')+autoExp+((f.expenses.length||autoExp)?'':'<tr><td colspan="12">尚無支出登記（下方新增）</td></tr>')
+  +'<tr class="grand"><td colspan="7" class="left">支出合計（手動登記 '+f.expenses.length+' 筆 '+fmt(f.manualExpTotal)+' 元＋公司供餐撥付 '+fmt(f.transferTotal)+' 元）</td><td class="money">'+fmt(f.expTotal)+'</td><td colspan="4"></td></tr></table>';
  h+='<h3>三、支出分類彙總</h3><table><tr><th class="left">支出類別</th><th>上學期</th><th>下學期</th><th>全學年度</th><th>占支出比</th></tr>'
   +f.cat.map(c=>'<tr><td class="left">'+c.category+'</td><td class="money">'+fmt(c.upper)+'</td><td class="money">'+fmt(c.lower)
    +'</td><td class="money"><b>'+fmt(c.total)+'</b></td><td>'+(f.expTotal?Math.round(c.total/f.expTotal*1000)/10+'%':'0%')+'</td></tr>').join('')
@@ -884,10 +921,10 @@ function exportFuelExcel(){
  const f=fuelReportOf(calc,rep,FUEL_EXP,SETTINGS);
  const aoa=[[esc(SETTINGS.school_name||'海湖國民小學')+' '+YEAR+'學年度 基燃費收支明細表'],
   ['計收範圍',f.scope,'單價',f.price,'期初結餘',f.opening],[],
-  ['一、基燃費收入'],['月份','供餐日數','總用餐人次','計收人次','單價','本月基燃費收入','其中自付師燃料']];
- const pushM=r=>aoa.push([r.month,r.days,r.total,r.charge,f.price,r.income,r.selfFuel]);
+  ['一、基燃費收入'],['月份','供餐日數','總用餐人次','計收人次','單價','本月基燃費收入','其中自付師燃料','公司供餐天數','撥付廠商基燃費']];
+ const pushM=r=>aoa.push([r.month,r.days,r.total,r.charge,f.price,r.income,r.selfFuel,r.companyDays||0,r.transfer]);
  const subM=(lb,rows)=>aoa.push([lb,sum(rows,r=>r.days),sum(rows,r=>r.total),sum(rows,r=>r.charge),'—',
-  sum(rows,r=>r.income),sum(rows,r=>r.selfFuel)]);
+  sum(rows,r=>r.income),sum(rows,r=>r.selfFuel),sum(rows,r=>r.companyDays||0),sum(rows,r=>r.transfer)]);
  f.months.slice(0,6).forEach(pushM);subM('上學期小計',f.months.slice(0,6));
  f.months.slice(6).forEach(pushM);subM('下學期小計',f.months.slice(6));
  subM('全學年合計',f.months);
@@ -895,7 +932,11 @@ function exportFuelExcel(){
  f.expenses.forEach(e=>aoa.push([e.date||'',e.month||'',e.category||'',e.item||'',e.vendor_doc||'',
   e.qty??'',e.unit_price??'',e.amount,e.note||'',e.semester==='upper'?'上學期':e.semester==='lower'?'下學期':'',
   (e.qty!=null&&e.unit_price!=null)?(Math.abs(e.qty*e.unit_price-e.amount)<=1?'✔':'⚠ 數量×單價≠金額'):'']));
- aoa.push(['支出合計','','','','','','',f.expTotal,'已登記 '+f.expenses.length+' 筆'],[],
+ f.months.filter(r=>r.transfer>0).forEach(r=>aoa.push(['',r.month,'公司供餐撥付',
+  '學校設備故障、廠商公司供餐基燃費撥付（'+r.companyDays+' 天）',SETTINGS.vendor||'團膳廠商',
+  r.companyPersons,f.price,r.transfer,'每日明細勾選自動產生',
+  semesterOfMonth(r.month)==='upper'?'上學期':'下學期','✔']));
+ aoa.push(['支出合計','','','','','','',f.expTotal,'手動 '+f.expenses.length+' 筆 '+f.manualExpTotal+' 元＋公司供餐撥付 '+f.transferTotal+' 元'],[],
   ['三、支出分類彙總'],['支出類別','上學期','下學期','全學年度','占支出比']);
  f.cat.forEach(c=>aoa.push([c.category,c.upper,c.lower,c.total,f.expTotal?c.total/f.expTotal:0]));
  aoa.push(['合計',f.expUpper,f.expLower,f.expTotal,f.expTotal?1:0],[],
@@ -1167,8 +1208,9 @@ async function previewImport(){
    mon:r[4]==='V',tue:r[5]==='V',wed:r[6]==='V',thu:r[7]==='V',fri:r[8]==='V',sat:false,
    adj_upper:0,adj_lower:0,note:String(r[9]||'')||null})}
  const daily=[];
+ const keepCompany={};DAILY.forEach(r=>{if(r.company_serving)keepCompany[r.date]=true});
  for(const r of dailyRows){const iso=toISODate(r[0]);if(!iso)continue;
-  daily.push({date:iso,serving:String(r[3]||'').trim()==='是',
+  daily.push({date:iso,serving:String(r[3]||'').trim()==='是',company_serving:!!keepCompany[iso],
    adj_elem:num(r[4]),adj_kinder:num(r[5]),adj_subsidy:num(r[6]),adj_self:num(r[7]),
    bread_elem:num(r[14]),bread_kinder:num(r[15]),bread_subsidy:num(r[16]),bread_self:num(r[17]),
    note:String(r[20]||'')||null})}
