@@ -43,11 +43,27 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 #a3 .col{flex:1;border:2px solid #cfe6f2;border-radius:14px;padding:14px 18px;font-size:18px;line-height:1.65}
 #a3 .col h3{margin:0 0 8px;font-size:21px;color:#0b6e8c}
 #a3 .foot{margin-top:16px;display:flex;justify-content:space-between;font-size:17px;color:#345;border-top:2px dashed #b9d4e2;padding-top:10px}
+/* ===== 廚房張貼版 ===== */
+#kitchenwrap{overflow:auto}
+#kitchen{width:1580px;background:#fff;margin:0 auto;padding:24px 28px;box-sizing:border-box;color:#10222e}
+#kitchen .khd{background:linear-gradient(100deg,#083b5c,#0b6e8c 55%,#1e9e7a);color:#fff;border-radius:18px;padding:20px 30px;text-align:center}
+#kitchen .khd h1{margin:0;font-size:44px;letter-spacing:1px}
+#kitchen .khd .sub{font-size:21px;margin-top:8px;opacity:.95}
+#kitchen table{width:100%;table-layout:fixed;margin-top:18px}
+#kitchen th,#kitchen td{border:2px solid #78909c;padding:12px 2px;text-align:center;font-size:25px;background:#fff}
+#kitchen th{font-size:24px;font-weight:900;background:#dff0f7}
+#kitchen td.rowlb,#kitchen th.rowlb{width:150px;font-weight:900;background:#f2f8fb;font-size:24px}
+#kitchen .alt{background:#e4f0dc!important}
+#kitchen tr.actual td{font-size:46px;font-weight:900;color:#d40000;background:#fff3d6;padding:16px 2px}
+#kitchen tr.actual td.alt{background:#f7e8bd!important}
+#kitchen tr.actual td.rowlb{font-size:27px;color:#d40000;background:#ffe9a8}
+#kitchen .kfoot{margin-top:16px;display:flex;justify-content:space-between;gap:16px;font-size:21px;font-weight:800;color:#234}
+#kitchen .kfoot .alloc{color:#d40000}
 @media print{
   @page{size:A3 landscape;margin:8mm}
   body{background:#fff}header,nav,.noprint{display:none!important}
   main{padding:0}.card{box-shadow:none;margin:0;padding:0;overflow:visible}
-  #a3wrap{overflow:visible}#a3{width:100%;padding:0}
+  #a3wrap,#kitchenwrap{overflow:visible}#a3,#kitchen{width:100%;padding:0}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style></head><body>
@@ -57,6 +73,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <div id="app" class="hide">
 <nav>
 <button data-t="a3" class="on" onclick="tab('a3',this)">📣 A3 用餐人數公告</button>
+<button data-t="kitchen" onclick="tab('kitchen',this)">🍳 廚房張貼版</button>
 <button data-t="base" onclick="tab('base',this)">🏫 各班基數</button>
 <button data-t="staff" onclick="tab('staff',this)">👩‍🏫 教職員名冊</button>
 <button data-t="import" onclick="tab('import',this)">📥 匯入 v9.6</button>
@@ -66,15 +83,25 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <section id="t-a3">
 <div class="card noprint">
 公告年月 <input id="a3y" class="num"> 年 <input id="a3m" class="num"> 月
-辦公室份量換算 <input id="officePortion" class="num" title="老師份量較多，換算份數（非實際人數）"> 份
+辦公室份量換算 <input id="officePortion" class="num" title="老師份量較多，換算份數"> 份
 六年級服務 <input id="g6svc" class="num"> 人
 <label><input type="checkbox" id="showNames" checked> 顯示固定用餐教職員姓名</label>
 <button onclick="renderA3()">重新產生</button>
 <button class="primary" onclick="window.print()">🖨️ 列印 A3 公告版（或存 PDF）</button>
 <button onclick="exportA3Excel()">⬇️ 下載 Excel 版</button>
-<p>數字以午餐帳款表（v9.6）各班基數為基準連動；辦公室欄為份量換算（老師份量較多），與實際人數分開標示。</p>
+<p>數字以午餐帳款表（v9.6）各班基數為基準連動；辦公室欄一律以份量換算數顯示（老師份量較多）。</p>
 </div>
 <div class="card"><div id="a3wrap"><div id="a3"></div></div></div>
+</section>
+<section id="t-kitchen" class="hide">
+<div class="card noprint">
+張貼年月 <input id="ky" class="num"> 年 <input id="km" class="num"> 月
+辦公室份量換算 <input id="kOfficePortion" class="num" title="老師份量較多，廚房依此份數分配"> 份
+<button onclick="renderKitchen()">重新產生</button>
+<button class="primary" onclick="window.print()">🖨️ 列印 A3 廚房張貼版（或存 PDF）</button>
+<p>張貼廚房內及廚房外，廚師照紅色「實際用餐人數」分配各班數量；數字以午餐帳款表基數連動，辦公室為份量換算。</p>
+</div>
+<div class="card"><div id="kitchenwrap"><div id="kitchen"></div></div></div>
 </section>
 <section id="t-base" class="hide"><div class="card">
 <h3>各班人數基數（連動基準，改了 A3 公告自動更新）</h3>
@@ -102,24 +129,24 @@ let BASE=[],STAFF=[],SETTINGS={},YEAR=115,pendingImport=null;
 async function login(){await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{hd:APP_CONFIG.SCHOOL_DOMAIN}}})}
 async function logout(){await sb.auth.signOut();location.reload()}
 function tab(t,btn){document.querySelectorAll('nav button[data-t]').forEach(b=>b.classList.toggle('on',b===btn));
- ['a3','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
+ ['a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
 async function init(){
  const {data:{session}}=await sb.auth.getSession(); if(!session)return;
  const user=session.user;
  const {data:allow}=await sb.from('lunch_allowed_users').select('email').ilike('email',user.email);
  if(!allow||!allow.length){$('login').innerHTML='<p>此帳號（'+user.email+'）不在允許名單，請聯絡資訊組長。</p>';return}
  $('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=user.email;
- const now=new Date();$('a3y').value=now.getFullYear()-1911;$('a3m').value=now.getMonth()+1;
+ const now=new Date();$('a3y').value=now.getFullYear()-1911;$('a3m').value=now.getMonth()+1;$('ky').value=$('a3y').value;$('km').value=$('a3m').value;
  await loadAll();
 }
 async function loadAll(){
  const {data:st}=await sb.from('lunch_settings').select('*').eq('key','prices').maybeSingle();
  SETTINGS=st?st.value:{}; YEAR=SETTINGS.school_year||115;
- $('officePortion').value=SETTINGS.office_portion??27; $('g6svc').value=SETTINGS.grade6_service??0;
+ $('officePortion').value=SETTINGS.office_portion??27;$('kOfficePortion').value=$('officePortion').value; $('g6svc').value=SETTINGS.grade6_service??0;
  const {data:b}=await sb.from('lunch_base').select('*').eq('school_year',YEAR).order('sort');
  const {data:s}=await sb.from('lunch_staff').select('*').eq('school_year',YEAR).order('name');
  BASE=b||[];STAFF=s||[];
- renderBase();renderStaff();renderA3();
+ renderBase();renderStaff();renderA3();renderKitchen();
 }
 const sum=(arr,f)=>arr.reduce((a,x)=>a+(+f(x)||0),0);
 function classRows(){return BASE.filter(r=>r.category==='國小班級'||r.category==='附幼班級')}
@@ -142,6 +169,7 @@ function shortName(n){return n.replace('年','').replace('班','')}
 function renderA3(){
  const t=totals(),cls=classRows();
  const portion=+$('officePortion').value||0,g6=+$('g6svc').value||0;
+ const fixed=t.students+t.teacher+portion; // 辦公室一律以份量換算數計，不顯示實際人數
  const y=$('a3y').value,m=$('a3m').value;
  if(!cls.length){$('a3').innerHTML='<p style="font-size:22px;padding:30px">尚無基數資料，請先到「📥 匯入 v9.6」匯入午餐帳款表。</p>';return}
  // group header spans
@@ -151,14 +179,14 @@ function renderA3(){
  const stu=r=>r.category==='附幼班級'?r.kinder:r.elem;
  const tea=r=>(+r.subsidy_staff||0)+(+r.self_staff||0);
  let h='<div class="hd"><div><h1>🐬 海湖國民小學 '+y+' 年 '+m+' 月學生營養午餐參加人數統計表（含導師）</h1>'
-  +'<div class="sub">⛵ 數字以午餐帳款表各班基數為基準連動　・　辦公室欄為份量換算（老師份量較多），非實際人數</div></div>'
+  +'<div class="sub">⛵ 數字以午餐帳款表各班基數為基準連動　・　辦公室欄一律以份量換算數顯示（老師份量較多）</div></div>'
   +'<div class="badge"><div class="m">'+m+' 月</div><div class="d">製表 '+new Date().toLocaleDateString('zh-TW')+'</div></div></div>';
  h+='<div class="cards">'
   +'<div class="sc"><div class="lb">🎒 學生用餐</div><div class="vl">'+t.students+'</div><div class="nt">國小 '+t.elem+' ＋ 幼兒園 '+t.kinder+'</div></div>'
   +'<div class="sc"><div class="lb">👩‍🏫 導師</div><div class="vl">'+t.teacher+'</div><div class="nt">含附幼教職員</div></div>'
-  +'<div class="sc"><div class="lb">🏢 辦公室固定人員</div><div class="vl">'+t.office+'</div><div class="nt">份量換算 '+portion+' 份（含備檢品）</div></div>'
+  +'<div class="sc"><div class="lb">🏢 辦公室</div><div class="vl">'+portion+'</div><div class="nt">份量換算（含備檢品）</div></div>'
   +'<div class="sc"><div class="lb">🕐 固定星期用餐</div><div class="vl">'+t.irregular+'</div><div class="nt">依星期到校用餐</div></div>'
-  +'<div class="sc total"><div class="lb">全校固定用餐合計</div><div class="vl">'+t.fixed+'</div><div class="nt">學生＋導師＋辦公室固定人員</div></div></div>';
+  +'<div class="sc total"><div class="lb">全校合計</div><div class="vl">'+fixed+'</div><div class="nt">學生＋導師＋辦公室份量換算</div></div></div>';
  h+='<table><tr><th class="g-office" style="width:150px">班級</th>'
   +groups.map(g=>'<th class="g-'+g.g+'" colspan="'+g.n+'">'+g.lb+'</th>').join('')
   +'<th class="g-office" colspan="2">辦公室／固定星期</th><th class="g-office" style="width:110px">合計</th></tr>';
@@ -167,36 +195,62 @@ function renderA3(){
  h+='<tr><td class="rowlb">學生用餐人數</td>'+cls.map(r=>'<td class="'+colCls(r)+'">'+stu(r)+'</td>').join('')
   +'<td class="c-office">—</td><td class="c-office">—</td><td><b>'+t.students+'</b></td></tr>';
  h+='<tr><td class="rowlb">導師</td>'+cls.map(r=>'<td class="'+colCls(r)+'">'+tea(r)+'</td>').join('')
-  +'<td class="c-office">'+t.office+' 人<br><small>份量換算 '+portion+' 份</small></td><td class="c-office">'+t.irregular+' 人</td><td><b>'+(t.teacher+t.office)+'</b></td></tr>';
+  +'<td class="c-office">'+portion+'<br><small>份量換算</small></td><td class="c-office">'+t.irregular+' 人</td><td><b>'+(t.teacher+portion)+'</b></td></tr>';
  h+='<tr><td class="rowlb">六年級服務</td>'+cls.map(r=>'<td class="'+colCls(r)+'">'+(r.name.startsWith('六')&&g6?g6:'')+'</td>').join('')
   +'<td class="c-office"></td><td class="c-office"></td><td>'+(g6||'')+'</td></tr>';
  h+='<tr class="actual"><td class="rowlb">實際用餐人數</td>'+cls.map(r=>'<td class="'+colCls(r)+'">'+(stu(r)+tea(r))+'</td>').join('')
-  +'<td class="c-office">'+t.office+'</td><td class="c-office">'+t.irregular+'</td><td>'+t.fixed+'</td></tr></table>';
+  +'<td class="c-office">'+portion+'</td><td class="c-office">'+t.irregular+'</td><td>'+fixed+'</td></tr></table>';
  const fw=fixedWeekday();
  const dayLb=r=>[['一',r.mon],['二',r.tue],['三',r.wed],['四',r.thu],['五',r.fri]].filter(x=>x[1]).map(x=>x[0]).join('、');
  h+='<div class="cols"><div class="col"><h3>👥 固定用餐教職員</h3>'
-  +'辦公室固定人員 '+t.office+' 人（行政與科任組、午餐秘書）'
+  +'辦公室份量換算 '+portion+' 份（行政與科任組、午餐秘書）'
   +(fw.length?'<br>固定星期用餐：'+fw.map(r=>($('showNames').checked?r.name+'（週'+dayLb(r)+'）':'週'+dayLb(r)+' '+ (r.people||1)+' 人')).join('；'):'')
   +'</div><div class="col"><h3>⚠️ 廠商注意事項</h3>'
   +'1. 乳製品及水果數量為實際用餐人數（六年級水果及乳製品數量請放於原班）。<br>'
   +'2. 辦公室乳品及水果請準備 '+portion+' 人份（含備檢品，份量換算）。<br>'
   +'3. 固定星期用餐老師依到校星期加計，請依當日人數備餐。</div></div>';
- h+='<div class="foot"><span>目前用餐人數（含幼兒園）：學生 '+t.students+' 人（國小 '+t.elem+'＋幼兒園 '+t.kinder+'）、導師 '+t.teacher+' 人、辦公室固定人員 '+t.office+' 人、固定星期 '+t.irregular+' 人</span>'
-  +'<span><b>全校合計固定用餐 '+t.fixed+' 人</b>　資料更新：'+new Date().toLocaleDateString('zh-TW')+'</span></div>';
+ h+='<div class="foot"><span>目前用餐數量（含幼兒園）：學生 '+t.students+' 人（國小 '+t.elem+'＋幼兒園 '+t.kinder+'）、導師 '+t.teacher+' 人、辦公室份量換算 '+portion+' 份、固定星期 '+t.irregular+' 人</span>'
+  +'<span><b>全校合計 '+fixed+'</b>（辦公室以份量計）　資料更新：'+new Date().toLocaleDateString('zh-TW')+'</span></div>';
  $('a3').innerHTML=h;
+}
+
+function renderKitchen(){
+ const t=totals(),cls=classRows();
+ const portion=+$('kOfficePortion').value||0;
+ const y=$('ky').value,m=$('km').value;
+ if(!cls.length){$('kitchen').innerHTML='<p style="font-size:22px;padding:30px">尚無基數資料，請先到「📥 匯入 v9.6」匯入午餐帳款表。</p>';return}
+ const stu=r=>r.category==='附幼班級'?r.kinder:r.elem;
+ const tea=r=>(+r.subsidy_staff||0)+(+r.self_staff||0);
+ const alt=i=>i%2===1?' class="alt"':'';
+ const alloc=sum(cls,r=>stu(r)+tea(r))+portion;
+ let h='<div class="khd"><h1>🐬 海湖國民小學 '+y+' 年 '+m+' 月學生營養午餐參加人數統計表（含導師）</h1>'
+  +'<div class="sub">🍳 廚房張貼版：請照紅色「實際用餐人數」分配各班數量　・　辦公室為份量換算（老師份量較多）</div></div>';
+ h+='<table><tr><th class="rowlb">班級</th>'+cls.map((r,i)=>'<th'+alt(i)+'>'+shortName(r.name)+'</th>').join('')
+  +'<th'+alt(cls.length)+'>辦公室<br><small>份量換算</small></th><th>合計<br><small>分配份數</small></th></tr>';
+ h+='<tr><td class="rowlb">學生用餐人數</td>'+cls.map((r,i)=>'<td'+alt(i)+'>'+stu(r)+'</td>').join('')
+  +'<td'+alt(cls.length)+'>0</td><td><b>'+t.students+'</b></td></tr>';
+ h+='<tr><td class="rowlb">導師</td>'+cls.map((r,i)=>'<td'+alt(i)+'>'+tea(r)+'</td>').join('')
+  +'<td'+alt(cls.length)+'>'+portion+'</td><td><b>'+(t.teacher+portion)+'</b></td></tr>';
+ h+='<tr class="actual"><td class="rowlb">實際用餐人數</td>'+cls.map((r,i)=>'<td'+alt(i)+'>'+(stu(r)+tea(r))+'</td>').join('')
+  +'<td'+alt(cls.length)+'>'+portion+'</td><td>'+alloc+'</td></tr></table>';
+ h+='<div class="kfoot"><span>學生 '+t.students+' 人＋導師 '+t.teacher+' 人＋辦公室份量換算 '+portion+' 份</span>'
+  +'<span class="alloc">廚房分配合計 '+alloc+' 份</span>'
+  +'<span>固定星期用餐 '+t.irregular+' 人，依到校星期另加</span></div>';
+ $('kitchen').innerHTML=h;
 }
 function exportA3Excel(){
  const t=totals(),cls=classRows(),portion=+$('officePortion').value||0;
+ const fixed=t.students+t.teacher+portion; // 辦公室以份量計
  const stu=r=>r.category==='附幼班級'?r.kinder:r.elem, tea=r=>(+r.subsidy_staff||0)+(+r.self_staff||0);
  const head=['班級',...cls.map(r=>shortName(r.name)),'辦公室','固定星期','合計'];
  const aoa=[['海湖國民小學 '+$('a3y').value+' 年 '+$('a3m').value+' 月學生營養午餐參加人數統計表（含導師）'],head,
   ['學生用餐人數',...cls.map(stu),'','',t.students],
-  ['導師',...cls.map(tea),t.office,t.irregular,t.teacher+t.office],
+  ['導師',...cls.map(tea),portion,t.irregular,t.teacher+portion],
   ['六年級服務',...cls.map(()=>''),'','',+$('g6svc').value||''],
-  ['實際用餐人數',...cls.map(r=>stu(r)+tea(r)),t.office,t.irregular,t.fixed],
-  [],['辦公室份量換算（老師份量較多，非實際人數）',portion+' 份（含備檢品）'],
-  ['目前用餐人數（含幼兒園）','學生 '+t.students+' 人（國小 '+t.elem+'＋幼兒園 '+t.kinder+'）、導師 '+t.teacher+' 人、辦公室固定人員 '+t.office+' 人、固定星期 '+t.irregular+' 人'],
-  ['全校合計固定用餐',t.fixed+' 人']];
+  ['實際用餐人數',...cls.map(r=>stu(r)+tea(r)),portion,t.irregular,fixed],
+  [],['辦公室份量換算（老師份量較多）',portion+' 份（含備檢品）'],
+  ['目前用餐數量（含幼兒園）','學生 '+t.students+' 人（國小 '+t.elem+'＋幼兒園 '+t.kinder+'）、導師 '+t.teacher+' 人、辦公室份量換算 '+portion+' 份、固定星期 '+t.irregular+' 人'],
+  ['全校合計（辦公室以份量計）',fixed]];
  const ws=XLSX.utils.aoa_to_sheet(aoa);
  // 實際用餐列公式（學生+導師）
  const col=i=>XLSX.utils.encode_col(i);
@@ -222,7 +276,7 @@ function renderBase(){
 async function saveBase(){
  document.querySelectorAll('#baseTbl input.num').forEach(inp=>{BASE[+inp.dataset.i][inp.dataset.k]=+inp.value||0});
  for(const r of BASE){const{id,...rest}=r;await sb.from('lunch_base').upsert({school_year:YEAR,...rest},{onConflict:'school_year,name'})}
- $('baseMsg').textContent='已儲存 '+new Date().toLocaleTimeString();renderBase();renderA3();
+ $('baseMsg').textContent='已儲存 '+new Date().toLocaleTimeString();renderBase();renderA3();renderKitchen();
 }
 async function addBase(){const n=$('nbName').value.trim();if(!n)return;
  await sb.from('lunch_base').upsert({school_year:YEAR,name:n,category:$('nbCat').value,sort:BASE.length+1},{onConflict:'school_year,name'});
