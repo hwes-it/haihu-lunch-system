@@ -22,6 +22,8 @@ td.left,th.left{text-align:left}.money{font-variant-numeric:tabular-nums}
 h3{color:#0b6e8c}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .stat{display:inline-block;background:#e6f4ec;border-radius:10px;padding:8px 14px;margin:4px;font-size:17px}
 .stat b{font-size:24px;color:#0b6e8c}
+.makerfoot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px;font-size:17px}
+.stampbox{width:180px;height:110px;border:2px dashed #999;border-radius:8px;color:#888;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;line-height:1.6}
 /* ===== A3 公告版 ===== */
 #a3wrap{overflow:auto}
 #a3{width:1580px;background:#fff;margin:0 auto;padding:26px 30px;box-sizing:border-box;color:#10222e}
@@ -611,6 +613,8 @@ function exportDailyExcel(fullYear){
  downloadAOA(aoa,'每日用餐明細','海湖每日用餐明細-'+YEAR+'學年度'+(fullYear?'全學年':m+'月')+'.xlsx',
   [12,7,8,9,10,10,10,10,10,11,11,11,11,12,12,11,11,11,11,12,12,30,11,9,11])}
 /* ===== 對帳單 ===== */
+const MAKER_FOOT='<div class="makerfoot"><div>製表人：＿＿＿＿＿＿＿＿</div><div class="stampbox">職章貼上區<br>（上傳職章圖後嵌入）</div></div>';
+
 function periodMonths(v){
 if(v==='upper')return UPPER_MONTHS;if(v==='lower')return LOWER_MONTHS;
 if(v==='year')return MONTH_ORDER;if(v==='anxin1')return ANXIN1_MONTHS;
@@ -662,7 +666,7 @@ h+='<h3>'+lm[0]+'月 每日用餐人數核對明細</h3>'
 +'<tr class="grand"><td colspan="2">當月明細合計</td><td>'+la.days+'</td><td>'+la.companyDays+' 天</td><td>'+fmt(la.elem)+'</td><td>'+fmt(la.kinder)
 +'</td><td>'+fmt(staffCount)+'</td><td>'+fmt(la.fixed)+'</td><td>'+fmt(la.total)+'</td><td class="money">'+fmt(la.fee)
 +'</td><td class="left">✔ 與上方小計一致</td></tr></table>'}
-$('lunchStatement').innerHTML=h;
+h+=MAKER_FOOT;$('lunchStatement').innerHTML=h;
 // 天天安心對帳單
 const av=ap.value,am=periodMonths(av);
 const aa=aggregateCalc(calc.filter(r=>am.includes(r.month)));
@@ -700,7 +704,7 @@ g+='<h3>'+periodLabel(av)+' 每日天天安心核對明細</h3>'
 +'<tr class="grand"><td colspan="2">明細合計</td><td>'+aa.days+'</td><td>'+fmt(aa.anxinElem)+'</td><td>'+fmt(aa.anxinKinder)
 +'</td><td>'+fmt(aa.anxinSubsidy)+'</td><td class="money">'+fmt(aa.anxinSubsidyAmt)+'</td><td class="money">'+fmt(aa.anxinSelfAmt)
 +'</td><td>'+fmt(aa.fixed)+'</td><td>'+fmt(aa.bread)+'</td><td class="left">✔ 與上方雙收據一致</td></tr></table>';
-$('anxinStatement').innerHTML=g;
+g+=MAKER_FOOT;$('anxinStatement').innerHTML=g;
 }
 function exportLunchStatementExcel(){
 const calc=calcAll(),pr=prices(),rep=monthlyReportOf(calc,MONTHLY);
@@ -724,6 +728,7 @@ if(ms.length===1){aoa.push([],[''+ms[0]+'月 每日用餐人數核對明細'],
 calc.filter(r=>r.month===ms[0]).forEach(r=>aoa.push([r.date,WEEK_LB[r.weekday],r.serving?'是':'否',r.company?'是':'否',
 r.actual.elem,r.actual.kinder,r.actual.subsidy+r.actual.self,r.fixedTotal,r.total,r.fee,r.note||'']));
 aoa.push(['當月明細合計','',a.days,a.companyDays+' 天',a.elem,a.kinder,a.subsidy+a.self,a.fixed,a.total,a.fee,'✔ 與上方小計完全一致'])}
+aoa.push([],['製表人：＿＿＿＿＿＿＿＿','','','職章貼上區（上傳職章圖後嵌入）']);
 downloadAOA(aoa,'對帳單_午餐費','海湖午餐費對帳單-'+periodLabel(v)+'.xlsx',[14,42,14,13,16,16,16,13,13,30])}
 function exportAnxinExcel(){
 const calc=calcAll(),pr=prices(),v=$('anxinPeriod').value,ms=periodMonths(v);
@@ -748,6 +753,7 @@ calc.filter(r=>ms.includes(r.month)).forEach(r=>aoa.push([r.date,WEEK_LB[r.weekd
 r.anxin.elem,r.anxin.kinder,r.anxin.subsidy,r.anxinSubsidyAmt,r.anxinSelfAmt,r.fixedTotal,
 r.serving?r.breadTotal:0,r.note||'']));
 aoa.push(['明細合計','',a.days,a.anxinElem,a.anxinKinder,a.anxinSubsidy,a.anxinSubsidyAmt,a.anxinSelfAmt,a.fixed,a.bread,'✔ 與上方雙收據完全一致']);
+aoa.push([],['製表人：＿＿＿＿＿＿＿＿','','','職章貼上區（上傳職章圖後嵌入）']);
 downloadAOA(aoa,'對帳單_天天安心','海湖天天安心對帳單-'+periodLabel(v)+'.xlsx',[14,42,14,13,16,16,16,13,13,30])}
 /* ===== 出納收費清冊 ===== */
 function renderCashier(){
