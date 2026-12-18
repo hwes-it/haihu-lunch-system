@@ -126,7 +126,8 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
   body.mn-print-temp .mntemppage h2,body.mn-print-temp .mntemppage h3,body.mn-print-temp .mntemppage p{flex:0 0 auto}
   body.mn-print-temp .mntemppage p.small{font-size:11.5pt;margin-top:4px}
   body[class*="mn-print-"] #t-menu table{white-space:normal;word-break:break-word}
-  body.mn-print-log .mnlogpage{page-break-after:always;break-after:page;break-inside:avoid;page-break-inside:avoid;margin:0 auto;width:196mm}
+  /* 其他天職章不完整（週一正常）：列印整體縮小5%試印，版面結構不變，避免底部職章被擠出頁面 */
+  body.mn-print-log .mnlogpage{page-break-after:always;break-after:page;break-inside:avoid;page-break-inside:avoid;margin:0 auto;width:196mm;transform:scale(.95);transform-origin:top center}
   body.mn-print-log .mnlogpage:last-child{page-break-after:auto;break-after:auto}
   /* 廚房日誌第一頁 A4 直式滿版：容器293mm flex、表格伸展填滿（原約244mm、下方留白約53mm）；第二頁黏貼處維持填滿不動 */
   body.mn-print-log .mnlogp1{height:293mm;max-height:293mm;padding:5mm 0 4mm;box-sizing:border-box;display:flex;flex-direction:column}
