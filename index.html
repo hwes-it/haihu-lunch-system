@@ -77,14 +77,14 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 .abform{font-family:"標楷體","DFKai-SB","BiauKai",serif;width:198mm;margin:0 auto;color:#000}.abform h2{text-align:center;font-size:17pt;margin:6px 0}.abform table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:normal}.abform th,.abform td{border:1.5px solid #000;padding:8px;font-size:12pt;text-align:left;vertical-align:top}.abform td.lb{width:24mm;text-align:center;font-weight:900}.abform img.photo{width:auto;max-width:100%;height:auto;max-height:62mm;display:block;margin:0 auto}.abphotowrap{position:relative;display:inline-block;line-height:0;max-width:100%}.abredbox{position:absolute;border:3px solid #e60000;box-sizing:border-box;pointer-events:none;z-index:2}.abprintbar{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 14px;padding:12px;background:#fff4e5;border:2px solid #e67e22;border-radius:12px}.abprintbar button{font-size:18px;font-weight:900;padding:14px 22px;border-radius:10px;cursor:pointer}.abprintbar .abprintlabel{font-size:18px;font-weight:900;align-self:center}.abform table.photogrid{border:none}.abform table.photogrid td{border:none;padding:2mm;text-align:center;vertical-align:top}.abform .photocap{font-size:10.5pt;text-align:center;margin-top:1mm}.abcheck{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;margin:4px 0;border:1px solid #cfe3ee;border-radius:10px;background:#f7fbfd;cursor:pointer;line-height:1.5}.abcheck input{width:22px;height:22px;flex:0 0 auto;margin-top:1px;accent-color:#0b7fab;cursor:pointer}.abcheck:has(input:checked){background:#e3f4fb;border-color:#0b7fab;font-weight:700}.abcheck.inline{display:inline-flex;align-items:center;margin:2px}.abperson{display:inline-flex;gap:2px;vertical-align:middle}.abphotoed{display:inline-block;vertical-align:top;margin:6px;padding:8px;border:1px solid #bcd;border-radius:10px;background:#f7fbfd;width:230px}.abphotoed .abphotowrap{cursor:crosshair;touch-action:none;background:#fff}.abphotoed img{width:auto;max-width:100%;height:auto;max-height:220px;display:block}.abphotoed input{width:100%;margin:4px 0}.abphotoed button{margin:2px}.abpage{page-break-after:always}
 .mnlogpage{page:a4port;width:196mm;box-sizing:border-box;margin:0 auto 14px;color:#000;background:#fff;font-family:"標楷體","DFKai-SB","BiauKai",serif}
 .mnlogpage table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:normal}
-.mnlogpage th,.mnlogpage td{border:1.5px solid #000;padding:1px 3px;text-align:center;vertical-align:middle;font-size:10.5pt;line-height:1.2;background:#fff;color:#000}
-.mnlogpage .lgtitle{font-size:14.5pt;font-weight:900;text-align:center;letter-spacing:1px;padding:2px 0}
-.mnlogpage .lgdate{font-size:12pt;font-weight:700;text-align:center;padding:0 0 3px}
+.mnlogpage th,.mnlogpage td{border:1.5px solid #000;padding:1px 3px;text-align:center;vertical-align:middle;font-size:11pt;line-height:1.2;background:#fff;color:#000;box-sizing:border-box}
+.mnlogpage .lgtitle{font-size:16pt;font-weight:900;text-align:center;letter-spacing:1px;padding:2px 0}
+.mnlogpage .lgdate{font-size:13pt;font-weight:700;text-align:center;padding:0 0 3px}
 .mnlogpage .lghead th{background:#eef3f6;font-weight:900}
-.mnlogpage td.lgcat{font-weight:900;font-size:12pt}
+.mnlogpage td.lgcat{font-weight:900;font-size:13pt}
 .mnlogpage td.lgdish{font-weight:900}
 .mnlogpage td.lgcheck{text-align:left;vertical-align:top;padding:3px 5px}
-.mnlogpage td.lgsign{text-align:left;font-size:11.5pt;padding:4px 6px}.mnlogpage td.lgsign .signrow{display:flex;justify-content:space-between;align-items:center;gap:6mm}.mnlogpage td.lgsign .signrow span{white-space:nowrap}
+.mnlogpage td.lgsign{text-align:left;font-size:12.5pt;padding:4px 6px}.mnlogpage td.lgsign .signrow{display:flex;justify-content:space-between;align-items:center;gap:6mm}.mnlogpage td.lgsign .signrow span{white-space:nowrap}
 .mnlogpage .pastebox{border:1.5px solid #000;height:138mm;padding:8px;box-sizing:border-box;font-size:14pt;font-weight:900;text-align:center}
 .mnlogpage .pastebox2{height:134mm;border-top:0}
 .mn-bad{background:#ffd7d7!important;border:2px solid #d40000!important}
@@ -126,10 +126,14 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
   body.mn-print-temp .mntemppage h2,body.mn-print-temp .mntemppage h3,body.mn-print-temp .mntemppage p{flex:0 0 auto}
   body.mn-print-temp .mntemppage p.small{font-size:11.5pt;margin-top:4px}
   body[class*="mn-print-"] #t-menu table{white-space:normal;word-break:break-word}
-  body.mn-print-log .mnlogpage{page-break-after:always;break-after:page;margin:0 auto;width:196mm}
+  body.mn-print-log .mnlogpage{page-break-after:always;break-after:page;break-inside:avoid;page-break-inside:avoid;margin:0 auto;width:196mm}
   body.mn-print-log .mnlogpage:last-child{page-break-after:auto;break-after:auto}
+  /* 廚房日誌第一頁 A4 直式滿版：容器293mm flex、表格伸展填滿（原約244mm、下方留白約53mm）；第二頁黏貼處維持填滿不動 */
+  body.mn-print-log .mnlogp1{height:293mm;max-height:293mm;padding:5mm 0 4mm;box-sizing:border-box;display:flex;flex-direction:column}
+  body.mn-print-log .mnlogp1 .lgtitle,body.mn-print-log .mnlogp1 .lgdate{flex:0 0 auto}
   body.mn-print-log #mnLogPrint table{table-layout:fixed;width:100%}
-  body.mn-print-log #mnLogPrint th,body.mn-print-log #mnLogPrint td{padding:1px 3px;font-size:10.5pt;line-height:1.2;border:1.5px solid #000}
+  body.mn-print-log .mnlogp1 table{flex:1 1 auto;min-height:0}
+  body.mn-print-log #mnLogPrint th,body.mn-print-log #mnLogPrint td{padding:1px 3px;font-size:11.5pt;line-height:1.2;border:1.5px solid #000;box-sizing:border-box}
   body.mn-print-log #mnLogPrint td.lgcheck{padding:3px 5px}
   body.mn-print-menu #mnMainCard .noprint{display:none!important}
   body[class*="mn-print-"] #t-menu{page:a4port;width:auto;margin:0}
@@ -2501,7 +2505,7 @@ function mnLogHtml(i){
   [21,2,'器具清潔：□良好　□尚可　□待改進'],
   [23,2,'其他：'+esc(d.checks||'')]];
  const checkAt={};checks.forEach(c=>checkAt[c[0]]=c);
- const rowH='height:6.7mm';
+ const rowH='height:7.8mm';
  let body='';
  left.forEach((x,r)=>{
   body+='<tr style="'+rowH+'">'
@@ -2515,17 +2519,17 @@ function mnLogHtml(i){
   if(r===26)body+='<td style="font-weight:900;background:#eef3f6">過氧化氫</td><td style="font-weight:900;background:#eef3f6">皂黃</td>';
   body+='</tr>'});
  const nut=String(d.nutrition||'').trim();
- const p1=`<div class="mnlogpage"><div class="lgtitle">${title}　P1/2</div><div class="lgdate">${datestr}</div>
+ const p1=`<div class="mnlogpage mnlogp1"><div class="lgtitle">${title}　P1/2</div><div class="lgdate">${datestr}</div>
  <table><colgroup><col style="width:9mm"><col style="width:23mm"><col style="width:21mm"><col style="width:14mm"><col style="width:15mm"><col style="width:25mm"><col style="width:43mm"><col style="width:19mm"><col style="width:19mm"></colgroup>
- <tr class="lghead" style="height:6.5mm"><th colspan="5">當日菜單與食材明細</th><th colspan="4">實際用餐人數共　${esc(d.people||'　　　')}　人</th></tr>
- <tr class="lghead" style="height:6mm"><th>類別</th><th>菜名</th><th>配料</th><th>用量</th><th>廠商</th><th colspan="4">廚房作業與食材驗收檢核紀錄</th></tr>
+ <tr class="lghead" style="height:7.5mm"><th colspan="5">當日菜單與食材明細</th><th colspan="4">實際用餐人數共　${esc(d.people||'　　　')}　人</th></tr>
+ <tr class="lghead" style="height:7mm"><th>類別</th><th>菜名</th><th>配料</th><th>用量</th><th>廠商</th><th colspan="4">廚房作業與食材驗收檢核紀錄</th></tr>
  ${body}
  <tr style="${rowH}"><td style="font-weight:900">水果</td><td colspan="4" style="font-weight:900">${esc(d.fruit||'')}</td><td rowspan="3"></td><td rowspan="3">□合格<br>□不合格</td><td rowspan="3">□合格<br>□不合格</td></tr>
  <tr style="${rowH}"><td style="font-weight:900">營養</td><td colspan="4">全穀／豆魚／蔬菜／水果／油脂／熱量</td></tr>
  <tr style="${rowH}"><td style="font-weight:900">數值</td><td colspan="4">${esc(nut)}</td></tr>
- <tr style="height:9.5mm"><td class="lgsign" colspan="9"><div class="signrow"><span>監廚人員：</span><span>午餐秘書：<img class="stampimg" src="stamp.png" alt="職章：午餐秘書黃啟瑞"></span><span>學務主任：</span><span>校長：</span></div></td></tr>
+ <tr style="height:11.5mm"><td class="lgsign" colspan="9"><div class="signrow"><span>監廚人員：</span><span>午餐秘書：<img class="stampimg" src="stamp.png" alt="職章：午餐秘書黃啟瑞"></span><span>學務主任：</span><span>校長：</span></div></td></tr>
  </table></div>`;
- const p2=`<div class="mnlogpage"><div class="lgtitle">${title}　P2/2</div>
+ const p2=`<div class="mnlogpage mnlogp2"><div class="lgtitle">${title}　P2/2</div>
  <div class="pastebox">【食材進貨單黏貼處】</div>
  <div class="pastebox pastebox2">【其他供貨證明黏貼處】</div></div>`;
  return p1+p2;
@@ -2713,7 +2717,8 @@ function exportMenuExcel(){
   M(29,5,33,5),M(29,6,30,6),M(29,7,29,8),M(31,1,31,4),M(32,1,32,4),M(33,1,33,4),
   M(31,6,33,6),M(31,7,33,7),M(31,8,33,8),M(34,0,34,8),
   M(35,0,35,8),M(36,0,41,8),M(42,0,47,8)];
- lgWs['!rows']=lgAoa.map((_,r)=>({hpt:r===0||r===35?24:r===1?18:r===2?22:r===34?30:r>=36?64:19.5}));
+ // 第一頁列高放大填滿A4（合計約784pt／可用約792pt）；第二頁黏貼處64pt維持填滿
+ lgWs['!rows']=lgAoa.map((_,r)=>({hpt:r===0?26:r===35?24:r===1?20:r===2?24:r===34?32:r>=36?64:22}));
  lgWs['!rowBreaks']=[{brk:35}];
  lgWs['!printArea']='A1:I48';
  add('05_Word合併列印資料源',[['星期','民國年','月','日','完整日期','主食','主菜','副菜','青菜','湯品','水果飲品','營養分析','菜單與食材明細','供餐人數'],
