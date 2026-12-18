@@ -93,6 +93,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <button data-t="fuel" onclick="tab('fuel',this)">🔥 基燃費收支</button>
 <button data-t="overtime" onclick="tab('overtime',this)">⏰ 加班費</button>
 <button data-t="budget" onclick="tab('budget',this)">🏛️ 下授預算</button>
+<button data-t="bread" onclick="tab('bread',this)">🍞 用餐人數／換麵包</button>
 <button data-t="a3" onclick="tab('a3',this)">📣 A3 用餐人數公告</button>
 <button data-t="kitchen" onclick="tab('kitchen',this)">🍳 廚房張貼版</button>
 <button data-t="base" onclick="tab('base',this)">🏫 各班基數</button>
@@ -219,6 +220,28 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <p class="small">六項經費依會計年度控管、三章一Q依學期控管；剩餘＝下授－累計動支，執行率與超支自動提醒。金額只存雲端、不進公開程式；重新匯入同一檔以內容鍵去重、不重複累加。</p>
 </div></section>
 
+<section id="t-bread" class="hide">
+<div class="card"><label>學年度 <input id="brYear" style="width:80px" onchange="brSwitchYear(this.value)"></label> <button onclick="brAddClass()">＋新增班級</button> <button onclick="brNewYear()">新學年（人數歸零保留班級）</button><h2>各班用餐人數（轉出入直接改，自動儲存）</h2><div id="brTbl"></div>
+<p class="total" id="brTotals" style="font-size:1.3rem;font-weight:bold"></p>
+<p class="small">班級人數與「🏫 各班基數」、A3 公告、廚房張貼版共用同一份，改一處全連動，存在雲端；不固定用餐老師、活動提醒與換麵包勾選存在這台電腦的瀏覽器，換電腦或清除瀏覽資料前請先匯出備份。</p>
+<button onclick="brExportBackup()">⬇️ 匯出備份</button>
+<label style="display:inline-block;background:#e67e22;color:#fff;border-radius:8px;padding:10px 16px;cursor:pointer;margin:4px">⬆️ 匯入備份<input type="file" accept=".json,application/json" style="display:none" onchange="brImportBackup(this)"></label>
+<button onclick="brResetDefault()" style="background:#999">恢復預設人數</button> <span id="brMsg"></span></div>
+<div class="card"><h2>活動提醒（戶外教育／大型活動換麵包）</h2>
+<div id="brBanner"></div>
+<label>活動日期 <input type="date" id="brEvDate" style="width:auto"></label>
+<label>活動名稱 <input id="brEvName" style="width:160px" placeholder="例：戶外教育"></label>
+<button onclick="brAddEvent()">＋新增提醒</button>
+<div id="brEvents"></div></div>
+<div class="card"><h2>戶外教育／換麵包</h2>
+<label>日期 <input type="date" id="brDate" style="width:auto"></label>
+<label>隨行科任／行政 <input type="number" id="brStaff" value="0" min="0" oninput="renderBread()"></label>
+<p>勾選參加班級，填每班換麵包個數（預設全班換）。</p><div id="brOutdoor"></div>
+<p class="total" id="brOutTotals" style="font-size:1.3rem;font-weight:bold"></p>
+<button onclick="brCopyMsg('vendor')">📋 複製給國琳團膳／有機蔬菜商</button>
+<button onclick="brCopyMsg('milk')">🥛 複製乳品數量變更</button>
+<textarea id="brMsg2" style="width:100%;height:180px;font-size:1rem"></textarea></div>
+</section>
 <section id="t-a3" class="hide">
 <div class="card noprint">
 公告年月 <input id="a3y" class="num"> 年 <input id="a3m" class="num"> 月
@@ -302,7 +325,7 @@ async function toggleCompanyFuel(on){
 async function login(){await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{hd:APP_CONFIG.SCHOOL_DOMAIN}}})}
 async function logout(){await sb.auth.signOut();location.reload()}
 function tab(t,btn){try{collectStaffDom();collectFixedDom()}catch(e){}document.querySelectorAll('nav button[data-t]').forEach(b=>b.classList.toggle('on',b===btn));
- ['overview','daily','reports','cashier','fuel','overtime','budget','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
+ ['overview','daily','reports','cashier','fuel','overtime','budget','bread','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
 async function init(){
  const {data:{session}}=await sb.auth.getSession(); if(!session)return;
  const user=session.user;
@@ -340,7 +363,7 @@ async function loadAll(){
  renderAll();
 }
 function renderAll(){renderOverview();renderDaily();renderReports();renderCashier();renderFuel();renderOvertime();renderBudget();
- renderBase();renderStaff();renderA3();renderKitchen();syncCompanyFuelUI()}
+ renderBase();renderStaff();renderA3();renderKitchen();renderBread();syncCompanyFuelUI()}
 const sum=(arr,f)=>arr.reduce((a,x)=>a+(+f(x)||0),0);
 function classRows(){return BASE.filter(r=>r.category==='國小班級'||r.category==='附幼班級')}
 function officeRows(){return BASE.filter(r=>r.category==='行政與教職員')}
@@ -1676,5 +1699,94 @@ async function doImport(){
    +'（請先在 Supabase SQL Editor 執行新版 schema.sql，再重新預覽匯入）';
   $('impBtn').disabled=false}
 }
+
+/* ===== 用餐人數／換麵包（原 haihu-lunch 功能原樣整合；班級人數共用 BASE） ===== */
+const BR_DEFAULT=[["一年甲班",21,1],["一年乙班",21,1],["一年丙班",19,1],["二年甲班",25,1],["二年乙班",25,1],["三年甲班",23,1],["三年乙班",22,1],["四年甲班",20,1],["四年乙班",21,1],["四年丙班",20,1],["五年甲班",21,1],["五年乙班",23,1],["五年丙班",3,2],["六年甲班",21,1],["六年乙班",21,1],["六年丙班",17,1],["貝殼班（附幼）",11,3],["珊瑚班（附幼）",18,2],["海豚班（附幼）",18,4],["午餐秘書（補助）",0,1],["行政與科任組",0,21],["不固定用餐老師",0,5]];
+let brJoin={};try{brJoin=JSON.parse(localStorage.getItem('haihu-lunch-join')||'{}')}catch(e){}
+let brIrregular=5;try{const v=localStorage.getItem('haihu-lunch-irregular');if(v!==null)brIrregular=+v||0}catch(e){}
+function brSaveLocal(){try{localStorage.setItem('haihu-lunch-join',JSON.stringify(brJoin));localStorage.setItem('haihu-lunch-irregular',brIrregular)}catch(e){}}
+function brRows(){const rows=BASE.map(r=>({name:r.name,s:(+r.elem||0)+(+r.kinder||0),t:(+r.subsidy_staff||0)+(+r.self_staff||0),base:r}));
+ if(!rows.some(r=>r.name.includes('不固定')))rows.push({name:'不固定用餐老師',s:0,t:brIrregular,base:null});
+ rows.forEach(r=>{const j=brJoin[r.name]||{};r.join=!!j.join;r.bread=(j.bread===undefined?null:j.bread)});return rows}
+async function brPersistBase(r){if(!r)return;const{id,...rest}=r;const{error}=await sb.from('lunch_base').upsert({school_year:YEAR,...rest},{onConflict:'school_year,name'});
+ if(error)$('brMsg').textContent='雲端儲存失敗：'+error.message;renderBase();renderA3();renderKitchen()}
+function brSetStudents(i,val){const rows=brRows(),r=rows[i];val=Math.max(0,+val||0);
+ if(!r.base){brIrregular=val;brSaveLocal();renderBread();return}
+ if(r.base.category==='附幼班級')r.base.kinder=val;else r.base.elem=val;renderBread();brPersistBase(r.base)}
+function brSetTeachers(i,val){const rows=brRows(),r=rows[i];val=Math.max(0,+val||0);
+ if(!r.base){brIrregular=val;brSaveLocal();renderBread();return}
+ let diff=val-((+r.base.subsidy_staff||0)+(+r.base.self_staff||0));
+ r.base.self_staff=Math.max(0,(+r.base.self_staff||0)+diff);
+ diff=val-((+r.base.subsidy_staff||0)+(+r.base.self_staff||0));
+ r.base.subsidy_staff=Math.max(0,(+r.base.subsidy_staff||0)+diff);
+ renderBread();brPersistBase(r.base)}
+async function brRename(i,name){const rows=brRows(),r=rows[i];name=name.trim();if(!name||name===r.name){renderBread();return}
+ if(brJoin[r.name]){brJoin[name]=brJoin[r.name];delete brJoin[r.name];brSaveLocal()}
+ if(!r.base){renderBread();return}
+ r.base.name=name;const{error}=await sb.from('lunch_base').update({name}).eq('id',r.base.id);
+ if(error)$('brMsg').textContent='改名失敗：'+error.message;renderBread();renderBase();renderA3();renderKitchen()}
+async function brDelete(i){const rows=brRows(),r=rows[i];if(!confirm('刪除？'))return;
+ delete brJoin[r.name];brSaveLocal();
+ if(r.base){BASE=BASE.filter(x=>x!==r.base);await sb.from('lunch_base').delete().eq('id',r.base.id);renderBase();renderA3();renderKitchen()}
+ renderBread()}
+function renderBread(){const tbl=$('brTbl');if(!tbl)return;$('brYear').value=YEAR;
+ const data=brRows();
+ if(!BASE.length){tbl.innerHTML='<p>尚無基數資料，請先到「📥 匯入 v9.6」匯入，或按「恢復預設人數」建檔。</p>'}
+ else tbl.innerHTML='<table><tr><th>班級</th><th>學生</th><th>導師/補助</th><th>用餐人數</th></tr>'+data.map((c,i)=>`<tr><td><input value="${esc(c.name)}" style="width:130px" onchange="brRename(${i},this.value)"> <button onclick="brDelete(${i})">刪</button></td><td><button onclick="brSetStudents(${i},${c.s-1})">－</button><input type=number value=${c.s} style="width:64px" onchange="brSetStudents(${i},this.value)"><button onclick="brSetStudents(${i},${c.s+1})">＋</button></td><td><input type=number value=${c.t} style="width:64px" onchange="brSetTeachers(${i},this.value)"></td><td>${c.s+c.t}</td></tr>`).join('')+'</table>';
+ const tot=data.reduce((a,c)=>a+c.s+c.t,0);
+ $('brTotals').textContent=`全校用餐總人數：${tot} 人`;
+ $('brOutdoor').innerHTML='<table><tr><th>參加</th><th>班級</th><th>用餐人數</th><th>換麵包個數</th></tr>'+data.map((c,i)=>`<tr><td><input type=checkbox ${c.join?'checked':''} onchange="brSetJoin(${i},this.checked)"></td><td>${esc(c.name)}</td><td>${c.s+c.t}</td><td><input type=number value=${c.bread??(c.s+c.t)} style="width:64px" onchange="brSetBread(${i},this.value)"></td></tr>`).join('')+'</table>';
+ const join=data.filter(c=>c.join), staff=+$('brStaff').value||0;
+ const people=join.reduce((a,c)=>a+c.s+c.t,0)+staff, bread=join.reduce((a,c)=>a+(c.bread??(c.s+c.t)),0)+staff;
+ $('brOutTotals').textContent=`參加用餐 ${people} 人（含隨行 ${staff} 人）／換麵包共 ${bread} 個`;}
+function brSetJoin(i,v){const c=brRows()[i];brJoin[c.name]={...(brJoin[c.name]||{}),join:v};brSaveLocal();renderBread()}
+function brSetBread(i,v){const c=brRows()[i];brJoin[c.name]={...(brJoin[c.name]||{}),bread:+v};brSaveLocal();renderBread()}
+function brExportBackup(){const data=brRows().map(c=>({n:c.name,s:c.s,t:c.t,join:c.join,bread:c.bread}));
+ const blob=new Blob([JSON.stringify({year:$('brYear').value,data},null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='海湖用餐人數備份-'+new Date().toLocaleDateString('en-CA')+'.json';a.click();URL.revokeObjectURL(a.href);}
+async function brApplyData(d){for(const c of d){if(c.n.includes('不固定')){brIrregular=+c.t||0;brJoin[c.n]={join:!!c.join,bread:c.bread??null};continue}
+  let r=BASE.find(x=>x.name===c.n);
+  if(!r){r={name:c.n,category:c.n.includes('附幼')?'附幼班級':(c.s>0?'國小班級':'行政與教職員'),elem:0,kinder:0,subsidy_staff:0,self_staff:0,sort:BASE.length+1};BASE.push(r)}
+  if(r.category==='附幼班級'){r.kinder=+c.s||0;r.elem=0}else{r.elem=+c.s||0;r.kinder=0}
+  r.subsidy_staff=0;r.self_staff=+c.t||0;brJoin[c.n]={join:!!c.join,bread:c.bread??null};await brPersistBase(r)}
+ brSaveLocal();renderBread()}
+function brImportBackup(input){const f=input.files[0];if(!f)return;
+ f.text().then(async t=>{const parsed=JSON.parse(t);const d=Array.isArray(parsed)?parsed:parsed.data;
+  if(!Array.isArray(d)||!d.every(c=>c&&typeof c.n==='string'&&isFinite(c.s)&&isFinite(c.t)))throw new Error('bad');
+  await brApplyData(d);alert('備份匯入完成');})
+ .catch(()=>alert('這個檔案不是用餐人數備份，無法匯入'));input.value='';}
+async function brResetDefault(){if(!confirm('確定恢復成最初建檔的人數？目前改過的數字會被覆蓋。'))return;
+ await brApplyData(BR_DEFAULT.map(([n,s,t])=>({n,s,t,join:false,bread:null})));}
+async function brAddClass(){const r={name:'新班級',category:'國小班級',elem:0,kinder:0,subsidy_staff:0,self_staff:1,sort:BASE.length+1};
+ BASE.push(r);await brPersistBase(r);renderBread()}
+async function brSwitchYear(v){v=+v;if(!isFinite(v)||v===YEAR){renderBread();return}
+ if(!confirm('切換到 '+v+' 學年度？全系統（基數／名冊／每日明細）會一起切換到該學年度資料。')){renderBread();return}
+ SETTINGS={...SETTINGS,school_year:v};await sb.from('lunch_settings').upsert({key:'prices',value:SETTINGS});await loadAll()}
+async function brNewYear(){if(!confirm('新學年：先自動匯出備份，再把學生人數歸零、班級保留，學年度加一？'))return;
+ brExportBackup();const ny=YEAR+1;
+ for(const r of BASE){const{id,...rest}=r;await sb.from('lunch_base').upsert({school_year:ny,...rest,elem:0,kinder:0},{onConflict:'school_year,name'})}
+ brJoin={};brSaveLocal();
+ SETTINGS={...SETTINGS,school_year:ny};await sb.from('lunch_settings').upsert({key:'prices',value:SETTINGS});
+ await loadAll();alert('已切換到 '+ny+' 學年度，學生人數歸零、班級與導師保留，請填新學年人數。')}
+function brCopyMsg(type){const data=brRows();
+ const d=$('brDate').value, staff=+$('brStaff').value||0;
+ const join=data.filter(c=>c.join), tot=data.reduce((a,c)=>a+c.s+c.t,0);
+ const people=join.reduce((a,c)=>a+c.s+c.t,0)+staff, bread=join.reduce((a,c)=>a+(c.bread??(c.s+c.t)),0)+staff;
+ let m;
+ if(type==='milk'){m=`您好，乳品數量變更通知：\n目前全校用餐人數共 ${tot} 人，請依此數量調整乳品配送，謝謝。\n`+data.map(c=>`${c.name}：${c.s+c.t} 人`).join('\n');}
+ else{m=`您好，${d} 戶外教育用餐通知：\n換麵包共 ${bread} 個，明細如下：\n`+join.map(c=>`${c.name}：換麵包 ${c.bread??(c.s+c.t)} 個`).join('\n')+(staff?`\n隨行人員：${staff} 人，換麵包 ${staff} 個`:'')+'\n謝謝。';}
+ const ta=$('brMsg2');ta.value=m;ta.select();navigator.clipboard?.writeText(m);}
+let brEvents=[];try{brEvents=JSON.parse(localStorage.getItem('haihu-lunch-events')||'[]')}catch(e){}
+function brAddEvent(){const d=$('brEvDate').value,n=$('brEvName').value||'換麵包';if(!d)return alert('請選日期');
+ brEvents.push({d,n});brEvents.sort((a,b)=>a.d.localeCompare(b.d));
+ try{localStorage.setItem('haihu-lunch-events',JSON.stringify(brEvents))}catch(e){}brRenderEvents();}
+function brDelEvent(i){brEvents.splice(i,1);try{localStorage.setItem('haihu-lunch-events',JSON.stringify(brEvents))}catch(e){}brRenderEvents()}
+function brRenderEvents(){const today=new Date();today.setHours(0,0,0,0);
+ $('brEvents').innerHTML=brEvents.map((e,i)=>{const days=Math.round((new Date(e.d)-today)/86400000);return `<p>${e.d} ${esc(e.n)}（${days<0?'已過':days===0?'就是今天！':'還有 '+days+' 天'}） <button onclick="brDelEvent(${i})">刪</button></p>`}).join('')||'<p>尚無活動提醒</p>';
+ const soon=brEvents.filter(e=>{const days=Math.round((new Date(e.d)-today)/86400000);return days>=0&&days<=7});
+ $('brBanner').innerHTML=soon.length?`<p style="background:#ffe0b2;padding:10px;border-radius:8px;font-weight:bold">🔔 提醒：${soon.map(e=>e.d+' '+esc(e.n)).join('、')}，記得通知廠商換麵包！</p>`:'';}
+$('brDate').value=new Date().toLocaleDateString('en-CA');
+brRenderEvents();
 init();
 </script></body></html>
