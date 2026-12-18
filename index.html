@@ -467,28 +467,28 @@ function renderOverview(){
  const a1=aggregateCalc(calc.filter(r=>ANXIN1_MONTHS.includes(r.month)));
  const a2=aggregateCalc(calc.filter(r=>ANXIN2_MONTHS.includes(r.month)));
  const pr=prices();
- const semStat=(lb,r)=>'<span class="stat">'+lb+'供餐 <b style="font-size:20px">'+r.days+'</b> 天'
+ const semStat=(lb,r,ax,axLb)=>'<span class="stat">'+lb+'供餐 <b style="font-size:20px">'+r.days+'</b> 天'
   +'・人次 <b style="font-size:20px">'+fmt(r.total)+'</b>'
   +'・實付淨額 <b style="font-size:20px">'+fmt(r.net)+'</b> 元'
-  +'・安心 <b style="font-size:20px">'+fmt(r.anxinSubsidyAmt+r.anxinSelfAmt)+'</b> 元</span>';
+  +'・安心（'+axLb+'）補助 <b style="font-size:20px">'+fmt(ax.anxinSubsidyAmt)+'</b>／自付 <b style="font-size:20px">'+fmt(ax.anxinSelfAmt)+'</b> 元</span>';
  $('overviewStats').innerHTML=
   '<span class="stat">'+YEAR+' 學年度供餐 <b>'+yr.days+'</b> 天</span>'
   +'<span class="stat">總用餐人次 <b>'+fmt(yr.total)+'</b></span>'
   +'<span class="stat">實付午餐淨額 <b>'+fmt(yr.net)+'</b> 元</span>'
   +'<span class="stat">天天安心合計 <b>'+fmt(a1.anxinAmt+a2.anxinAmt)+'</b> 元</span>'
   +'<span class="stat">廠商 <b style="font-size:18px">'+esc(SETTINGS.vendor||'（未設定）')+'</b></span><br>'
-  +semStat('上學期（8–1月）',up)+semStat('下學期（2–6月）',lo)
+  +semStat('上學期（8–1月）',up,a1,'8–12月期')+semStat('下學期（2–6月）',lo,a2,'1–6月期')
   +(DAILY.length?'':'<div class="warn">尚無每日明細：請到「📥 匯入 v9.6」匯入，或到「📅 每日用餐明細」建立本學年日曆。</div>');
- const row=(lb,r,cls)=>'<tr class="'+(cls||'')+'"><td class="left">'+lb+'</td><td>'+r.days+'</td><td>'+fmt(r.elem)
+ const row=(lb,r,cls,ax)=>'<tr class="'+(cls||'')+'"><td class="left">'+lb+'</td><td>'+r.days+'</td><td>'+fmt(r.elem)
   +'</td><td>'+fmt(r.kinder)+'</td><td>'+fmt(r.subsidy)+'</td><td>'+fmt(r.self)+'</td><td><b>'+fmt(r.total)
   +'</b></td><td class="money">'+fmt(r.fee)+'</td><td>'+(cls?'':('<input class="num" style="background:#fff8dc" data-organic="'+r.month+'" value="'+r.organic+'">'))
-  +'</td><td class="money"><b>'+fmt(r.net)+'</b></td><td class="money">'+fmt(r.anxinSubsidyAmt)
-  +'</td><td class="money">'+fmt(r.anxinSelfAmt)+'</td></tr>';
+  +'</td><td class="money"><b>'+fmt(r.net)+'</b></td><td class="money">'+fmt(ax?ax.anxinSubsidyAmt:r.anxinSubsidyAmt)
+  +'</td><td class="money">'+fmt(ax?ax.anxinSelfAmt:r.anxinSelfAmt)+'</td></tr>';
  $('monthlyTbl').innerHTML='<h3>全學年度 11 個月核銷月報表（8月–6月）</h3><table>'
   +'<tr><th class="left">月份</th><th>供餐日數</th><th>國小生人次</th><th>幼生人次</th><th>補助教職人次</th><th>自付教職人次</th>'
   +'<th>合計人次</th><th>原午餐費</th><th>減：有機蔬菜</th><th>實付午餐淨額</th><th>安心（補助款）</th><th>安心（自付款）</th></tr>'
-  +rep.slice(0,6).map(r=>row(r.month+' 月',r)).join('')+row('上學期小計（8–1月）',up,'subtotal')
-  +rep.slice(6).map(r=>row(r.month+' 月',r)).join('')+row('下學期小計（2–6月）',lo,'subtotal')
+  +rep.slice(0,6).map(r=>row(r.month+' 月',r)).join('')+row('上學期小計（8–1月；安心8–12月期）',up,'subtotal',a1)
+  +rep.slice(6).map(r=>row(r.month+' 月',r)).join('')+row('下學期小計（2–6月；安心1–6月期）',lo,'subtotal',a2)
   +row('全學年度合計（8–6月）',yr,'grand')+'</table>'
   +'<p class="noprint"><button class="primary" onclick="saveOrganic()">💾 儲存有機蔬菜扣款</button> <span id="organicMsg"></span></p>';
  const arow=(lb,a)=>'<tr><td class="left">'+lb+'</td><td>'+a.days+'</td><td>'+fmt(a.anxinElem)+'</td><td>'+fmt(a.anxinKinder)
@@ -556,11 +556,11 @@ function exportOverviewExcel(){
   ['團膳廠商',SETTINGS.vendor||'','國小/幼生/教職員單價',prices().elem_price,prices().kinder_price,prices().staff_price,
    '基燃費',prices().fuel_price,'安心補助/自付',prices().安心_subsidy,prices().安心_self],[],
   ['月份','供餐日數','國小生人次','幼生人次','補助教職人次','自付教職人次','合計人次','原午餐費','減：有機蔬菜','實付午餐淨額','安心(補助款)','安心(自付款)']];
- const push=(lb,r)=>aoa.push([lb,r.days,r.elem,r.kinder,r.subsidy,r.self,r.total,r.fee,r.organic,r.net,r.anxinSubsidyAmt,r.anxinSelfAmt]);
+ const push=(lb,r,ax)=>aoa.push([lb,r.days,r.elem,r.kinder,r.subsidy,r.self,r.total,r.fee,r.organic,r.net,ax?ax.anxinSubsidyAmt:r.anxinSubsidyAmt,ax?ax.anxinSelfAmt:r.anxinSelfAmt]);
  rep.slice(0,6).forEach(r=>push(r.month,r));
- push('上學期小計（8–1月）',sumMonthly(rep.filter(r=>UPPER_MONTHS.includes(r.month))));
+ push('上學期小計（8–1月；安心8–12月期）',sumMonthly(rep.filter(r=>UPPER_MONTHS.includes(r.month))),aggregateCalc(calc.filter(r=>ANXIN1_MONTHS.includes(r.month))));
  rep.slice(6).forEach(r=>push(r.month,r));
- push('下學期小計（2–6月）',sumMonthly(rep.filter(r=>LOWER_MONTHS.includes(r.month))));
+ push('下學期小計（2–6月；安心1–6月期）',sumMonthly(rep.filter(r=>LOWER_MONTHS.includes(r.month))),aggregateCalc(calc.filter(r=>ANXIN2_MONTHS.includes(r.month))));
  push('全學年度合計（8–6月）',sumMonthly(rep));
  aoa.push([],['結算期別','供餐日數','國小(安心)','幼生(安心)','補師(安心)','自師(安心)','安心總人次','換麵包扣除','其中固定星期師','安心總金額','收據一(補助款)','收據二(自付款)']);
  [['8–12月期',ANXIN1_MONTHS],['1–6月期',ANXIN2_MONTHS]].forEach(([lb,ms])=>{
