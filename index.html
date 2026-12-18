@@ -353,7 +353,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <button onclick="mnNewWeek()">➕ 新增下一週</button><button class="primary" onclick="saveMenuWeek()">💾 一鍵歸檔本週菜單</button><button onclick="mnResetSemester()">🆕 新學期清空</button>
 <button onclick="exportMenuExcel()">⬇️ 下載菜單溫度 Excel</button><span id="mnMsg"></span></div>
 <div id="mnWarn"></div><div id="mnStats"></div>
-<div class="noprint"><h3>貼上當週菜單自動辨識</h3><p class="small">從 Excel／Word／LINE 複製整週菜單貼上，自動辨識週次、週一日期與主食／主菜／副菜／青菜／湯品／水果，預覽帶入後再按一鍵歸檔。</p>
+<div class="noprint"><h3>貼上當週菜單自動辨識</h3><p class="small">從 Excel／Word／LINE 複製整週菜單貼上，食譜設計表整張複製貼上也可辨識（含配料／用量／廠商，修正版整週覆蓋、空白假日清除舊菜），帶入後溫度表與日誌預覽立刻更新，再按一鍵歸檔覆蓋存檔。</p>
 <textarea id="mnPaste" style="width:100%;height:90px" placeholder="貼上菜單文字（可含第十五週、日期、星期與菜名）"></textarea>
 <button class="primary" onclick="mnPasteParse()">🔎 辨識並帶入</button> <span id="mnPasteMsg"></span></div>
 <div id="mnTempWarn"></div><div id="mnBody"></div>
@@ -462,7 +462,7 @@ const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_
 let BASE=[],STAFF=[],FIXED=[],DAILY=[],MONTHLY=[],FUEL_EXP=[],OVERTIME=[],BUDGET=[],GUIDANCE=[],MENU=[],ABNORMAL=[],SETTINGS={},YEAR=115,pendingImport=null,pendingBudgetImport=null,pendingGuidanceImport=null,pendingMenuImport=null,schemaMissing=false,otMissing=false,bdMissing=false,gdMissing=false,mnMissing=false,abMissing=false;
 let OT_YEAR=new Date().getFullYear()-1911; // 加班費依民國年度（市府每年底核定）
 let AB_YEAR=new Date().getFullYear()-1911-(new Date().getMonth()+1<8?1:0),AB_SEM=(new Date().getMonth()+1>=8||new Date().getMonth()+1===1)?'upper':'lower',AB_EDIT=null,AB_PHOTOS=[];
-let MN_YEAR=new Date().getFullYear()-1911-(new Date().getMonth()+1<8?1:0),MN_SEM=(new Date().getMonth()+1>=8||new Date().getMonth()+1===1)?'upper':'lower',MN_WEEK=1,MN_TOUCHED=false;
+let MN_YEAR=new Date().getFullYear()-1911-(new Date().getMonth()+1<8?1:0),MN_SEM=(new Date().getMonth()+1>=8||new Date().getMonth()+1===1)?'upper':'lower',MN_WEEK=1,MN_TOUCHED=false,MN_DRAFT=null;
 let GD_YEAR=new Date().getFullYear()-1911,GD_PERIOD=(new Date().getMonth()+1>=8?'8-12':'1-6'); // 導師指導費萬年期別
 let BD_YEAR=(new Date().getFullYear()-1911)+'年度',BD_SEM=(new Date().getFullYear()-1911)+'-1學期'; // 下授預算檢視期別
 let COMPANY_FUEL_ENABLED=false; // 公司供餐基燃費撥付：預設隱藏，有需要再打開
@@ -2357,7 +2357,7 @@ function mnAddDays(iso,n){const d=new Date(iso+'T00:00:00');d.setDate(d.getDate(
 function mnRoc(iso){if(!iso)return'';const[y,m,d]=iso.split('-').map(Number);return (y-1911)+'/'+m+'/'+d}
 function mnWeeks(){return MENU.filter(r=>r.school_year===MN_YEAR&&r.semester===MN_SEM).sort((a,b)=>a.week_no-b.week_no)}
 function mnCurrent(){return mnWeeks().find(r=>r.week_no===MN_WEEK)||null}
-function mnSelectWeek(w){MN_WEEK=w;MN_TOUCHED=true;renderMenu()}
+function mnSelectWeek(w){MN_WEEK=w;MN_TOUCHED=true;MN_DRAFT=null;renderMenu()}
 function mnBlankDay(monday,i){return{date:monday?mnAddDays(monday,i):'',people:'',staple:'',main:'',side:'',green:'',soup:'',fruit:'',nutrition:'',ingredients:[],temps:{},monitor:'',school:'',note:'',checks:''}}
 function mnDaysOf(row){const p=row?.payload||{};const monday=row?.monday||p.monday||'';
  return [0,1,2,3,4].map(i=>({...mnBlankDay(monday,i),...((p.days||[])[i]||{}),date:((p.days||[])[i]?.date)||(monday?mnAddDays(monday,i):'')}))}
@@ -2404,10 +2404,10 @@ async function mnResetSemester(){const rows=mnWeeks();if(!rows.length){alert('�
 function mnPrint(kind){mnValidateTemps();
  // 溫度表常印空白表手填溫度，溫度未填／異常只在畫面提醒（mnTempWarn），列印不可跳確認視窗擋住
  // （先前按取消即完全不列印，使用者反映溫度表無法列印）；日誌／菜單同樣直接列印。
- if(kind==='logweek'){const days=mnDaysOf(mnCurrent()),idx=days.map((d,i)=>i).filter(i=>!mnIsBlankDay(days[i]));
+ if(kind==='logweek'){const days=MN_DRAFT?MN_DRAFT.days:mnDaysOf(mnCurrent()),idx=days.map((d,i)=>i).filter(i=>!mnIsBlankDay(days[i]));
   if(!idx.length){alert('本週五日菜單皆為空白（放假／未供餐），沒有可列印的廚房工作日誌。');return}
   $('mnLogPrint').innerHTML=idx.map(i=>mnLogHtml(i)).join('');kind='log'}
- else if(kind==='log'){const days=mnDaysOf(mnCurrent()),i=+$('mnLogDay').value||0;
+ else if(kind==='log'){const days=MN_DRAFT?MN_DRAFT.days:mnDaysOf(mnCurrent()),i=+$('mnLogDay').value||0;
   // 選到空白假日且本週有供餐日：不列印；整週全空白則保留印空白日誌手填
   if(mnIsBlankDay(days[i])&&days.some(d=>!mnIsBlankDay(d))){
    alert('週'+'一二三四五'[i]+'菜單空白（放假／未供餐），不列印廚房工作日誌。');return}
@@ -2424,22 +2424,73 @@ function mnPrint(kind){mnValidateTemps();
    if(im.complete&&im.naturalWidth){(im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(fin)}
    else{im.addEventListener('load',fin,{once:true});im.addEventListener('error',fin,{once:true});setTimeout(fin,3000)}})))
   .then(()=>window.print())}
+function mnParsePasteRecipe(grid){
+ // 食譜設計表整張複製貼上：每一天一組「菜名|配料|數量|廠商」四欄，類別（主食/主菜…）在最左欄直書，
+ // 舊辨識只認「主菜」標籤列開頭、且把空白欄濾掉，欄位全錯位，貼修正版菜單不會更新（如12/24改菜）。
+ // 改照匯入食譜表的邏輯：以表頭「菜名」欄定位五天，菜名欄多日有值的列依序為五類起始列。
+ const norm=v=>String(v||'').replace(/\s/g,'');
+ const h=grid.findIndex(r=>r.filter(c=>norm(c)==='菜名').length>=2);
+ if(h<0)return null;
+ const dishCols=[];grid[h].forEach((c,i)=>{if(norm(c)==='菜名'&&dishCols.length<5)dishCols.push(i)});
+ if(dishCols.length<2)return null;
+ while(dishCols.length<5)dishCols.push(dishCols[dishCols.length-1]+4);
+ const dates=[];grid.slice(0,h+1).forEach(r=>r.forEach(c=>{const d=mnParseDate(c);if(d)dates.push(d)}));
+ const monday=dates.length?mnMondayOf(dates.sort()[0]):'';
+ const fruitRow=grid.findIndex((r,i)=>i>h&&r.some(c=>norm(c).includes('水果')));
+ const nutRow=grid.findIndex((r,i)=>i>h&&r.some(c=>norm(c).includes('營養分析')));
+ const peopleRow=grid.slice(0,h+1).findIndex(r=>r.some(c=>norm(c).includes('人數')));
+ const starts=[];
+ for(let r=h+1;r<(fruitRow>h?fruitRow:grid.length);r++){
+  const n=dishCols.filter(c=>String(grid[r]?.[c]||'').trim()).length;
+  if(n>=2&&(!starts.length||r-starts[starts.length-1]>=3))starts.push(r)}
+ if(starts.length<5)return null;
+ const dishRows=starts.slice(0,5),catNames=['主食','主菜','副菜','青菜','湯品'];
+ const blocks=dishRows.map((a,k)=>[catNames[k],a,(k<4?dishRows[k+1]:(fruitRow>h?fruitRow:grid.length))-1]);
+ const days=[0,1,2,3,4].map(i=>{const c=dishCols[i],ing=[];
+  blocks.forEach(([cat,a,b])=>{for(let r=a;r<=b;r++){const dish=String(grid[r]?.[c]||'').trim(),ingr=String(grid[r]?.[c+1]||'').trim();
+    if(dish||ingr)ing.push([cat,dish,ingr,String(grid[r]?.[c+2]||'').trim(),String(grid[r]?.[c+3]||'').trim()])}});
+  return{date:monday?mnAddDays(monday,i):'',people:String(grid[peopleRow>=0?peopleRow:-1]?.[c+1]||'').trim(),
+   staple:String(grid[dishRows[0]]?.[c]||'').trim(),main:String(grid[dishRows[1]]?.[c]||'').trim(),
+   side:String(grid[dishRows[2]]?.[c]||'').trim(),green:String(grid[dishRows[3]]?.[c]||'').trim(),
+   soup:String(grid[dishRows[4]]?.[c]||'').trim(),
+   fruit:String(grid[fruitRow>=0?fruitRow:-1]?.[c]||'').trim(),
+   nutrition:String(grid[nutRow>=0?nutRow+1:-1]?.[c]||'').trim(),ingredients:ing}});
+ if(!days.some(d=>d.main||d.side||d.green||d.soup))return null;
+ return{monday,days};
+}
 function mnPasteParse(){const t=$('mnPaste').value;if(!t.trim()){alert('請先貼上菜單');return}
  const wk=mnWeekFromText(t);if(wk>=1&&wk<=22){MN_WEEK=wk;MN_TOUCHED=true}
- const dm=t.match(/(\d{2,4})[\/-](\d{1,2})[\/-](\d{1,2})/);
- let monday='';if(dm){let y=+dm[1];if(y<1911)y+=1911;const d=new Date(y,+dm[2]-1,+dm[3]);
-  d.setDate(d.getDate()-((d.getDay()+6)%7));monday=mnIso(d);const ys=mnYearSem(monday);MN_YEAR=ys.year;MN_SEM=ys.semester}
- renderMenu();if(monday)$('mnMonday').value=monday;
- const lines=t.split(/\n/).map(x=>x.split(/\t| {2,}/).map(y=>y.trim()).filter(Boolean)).filter(x=>x.length);
- const cats={staple:/主食/,main:/主菜/,side:/副菜/,green:/青菜|蔬菜/,soup:/湯/,fruit:/水果|飲品/,nutrition:/營養/};
+ // 保留空白欄（不可濾掉，否則食譜表欄位錯位、空白假日也無法覆蓋清除舊菜）
+ const grid=t.split(/\r?\n/).map(x=>x.split('\t').map(y=>y.trim()));
+ const recipe=mnParsePasteRecipe(grid);
+ let monday=recipe?.monday||'';
+ if(!monday){const dm=t.match(/(\d{2,4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+  if(dm){let y=+dm[1];if(y<1911)y+=1911;const d=new Date(y,+dm[2]-1,+dm[3]);
+   d.setDate(d.getDate()-((d.getDay()+6)%7));monday=mnIso(d)}}
+ if(monday){const ys=mnYearSem(monday);MN_YEAR=ys.year;MN_SEM=ys.semester}
+ MN_DRAFT=null;renderMenu();if(monday)$('mnMonday').value=monday;
  let filled=0;
- lines.forEach(cells=>{const key=Object.keys(cats).find(k=>cats[k].test(cells[0]));
-  if(key){cells.slice(1,6).forEach((v,i)=>{const el=document.querySelector(`[data-mn="${i}:${key}"]`);if(el&&v){el.value=v;filled++}})}});
- // 無標籤時：每列五欄依序主食主菜副菜青菜湯
- if(!filled){const rows=lines.filter(c=>c.length>=5&&!/週|日期|星期/.test(c.join('')));
-  ['staple','main','side','green','soup'].forEach((k,r)=>{if(rows[r])rows[r].slice(0,5).forEach((v,i)=>{
-   const el=document.querySelector(`[data-mn="${i}:${k}"]`);if(el){el.value=v;filled++}})})}
- $('mnPasteMsg').textContent=filled?('✅ 已辨識帶入 '+filled+' 格'+(wk?'，第'+wk+'週':'')+(monday?'，週一 '+mnRoc(monday):'')+'，請核對後一鍵歸檔'):'⚠ 未辨識到菜名，請確認貼上內容含主菜等標籤或五欄菜名';
+ const setCell=(i,k,v)=>{const el=document.querySelector(`[data-mn="${i}:${k}"]`);
+  if(el){el.value=v??'';if(String(v||'').trim())filled++}};
+ if(recipe){
+  // 整週覆蓋帶入（含空白假日清除舊菜、食材明細），溫度/監測者等既有欄位保留
+  recipe.days.forEach((d,i)=>{['people','staple','main','side','green','soup','fruit','nutrition'].forEach(k=>setCell(i,k,d[k]));
+   const ta=document.querySelector(`[data-mning="${i}"]`);
+   if(ta)ta.value=(d.ingredients||[]).map(x=>x.join('|')).join('\n')});
+ }else{
+  const lines=grid.map(x=>x.filter(Boolean)).filter(x=>x.length);
+  const cats={staple:/主食/,main:/主菜/,side:/副菜/,green:/青菜|蔬菜/,soup:/湯/,fruit:/水果|飲品/,nutrition:/營養/};
+  lines.forEach(cells=>{const key=Object.keys(cats).find(k=>cats[k].test(cells[0]));
+   if(key)cells.slice(1,6).forEach((v,i)=>setCell(i,key,v))});
+  if(!filled){const rows=lines.filter(c=>c.length>=5&&!/週|日期|星期/.test(c.join('')));
+   ['staple','main','side','green','soup'].forEach((k,r)=>{if(rows[r])rows[r].slice(0,5).forEach((v,i)=>setCell(i,k,v))})}
+ }
+ // 貼上後溫度表/廚房日誌預覽立刻跟著新菜單（未歸檔前先以草稿顯示，歸檔後以存檔為準）
+ if(filled){MN_DRAFT=collectMenuDom();renderMenuPrint()}
+ const thu=recipe?.days?.[3];
+ $('mnPasteMsg').textContent=filled?('✅ 已辨識帶入 '+filled+' 格'+(wk?'，第'+wk+'週':'')+(monday?'，週一 '+mnRoc(monday):'')
+  +(thu&&(thu.main||thu.side)?'；週四（'+mnRoc(thu.date)+'）主菜：'+(thu.main||'—')+'、副菜：'+(thu.side||'—'):'')
+  +'，請核對後按「💾 一鍵歸檔本週菜單」覆蓋存檔'):'⚠ 未辨識到菜名，請確認貼上內容含主菜等標籤或五欄菜名';
  mnValidateTemps()}
 function renderMenu(){
  if(!$('mnYear'))return;
@@ -2487,12 +2538,12 @@ async function saveMenuWeek(){
   source_key:'menu-'+MN_YEAR+'-'+MN_SEM+'-'+MN_WEEK,updated_at:new Date().toISOString()};
  const{error}=await sb.from('lunch_menu').upsert(row,{onConflict:'source_key'});
  if(error){$('mnMsg').textContent='儲存失敗：'+error.message;return}
- await loadAll();$('mnMsg').textContent='✅ 已儲存第'+MN_WEEK+'週菜單溫度';
+ MN_DRAFT=null;await loadAll();$('mnMsg').textContent='✅ 已儲存第'+MN_WEEK+'週菜單溫度';
 }
 function mnTempTable(week){
- const row=mnWeeks().find(r=>r.week_no===week),days=mnDaysOf(row),vendor=row?.payload?.vendor||$('mnVendor')?.value||'國琳有限公司';
+ const row=mnWeeks().find(r=>r.week_no===week),draft=(MN_DRAFT&&week===MN_WEEK)?MN_DRAFT:null,days=draft?draft.days:mnDaysOf(row),vendor=row?.payload?.vendor||$('mnVendor')?.value||'國琳有限公司';
  const shown=mnPrintDayIdx(days); // 空白假日不列入溫度表（整週全空白保留空白表手填）
- const mon=row?.monday||'';const[y,m]=mon?mon.split('-').map(Number):[0,0];
+ const mon=draft?.monday||row?.monday||'';const[y,m]=mon?mon.split('-').map(Number):[0,0];
  return `<div class="mntemppage"><h2 style="text-align:center">${esc(vendor)}</h2><h3 style="text-align:center">食物中心溫度紀錄表</h3>
  <p>${mon?(y-1911)+' 年 '+m+' 月（第'+String(week).padStart(2,'0')+'週）':'第'+String(week).padStart(2,'0')+'週'}　學校：海湖國小</p>
  <table><colgroup><col style="width:18mm"><col style="width:62mm"><col style="width:32mm"><col style="width:26mm"><col style="width:26mm"><col style="width:26mm"></colgroup><tr><th>日期</th><th>菜餚名稱</th><th>食物中心溫度(℃)</th><th>監測者</th><th>校方人員</th><th>備註</th></tr>`
@@ -2500,7 +2551,7 @@ function mnTempTable(week){
  +`</table><p class="small">備註：1. 每日菜餚於起鍋前先測量食物中心溫度，確認烹煮的食物中心溫度是否有達標準，蔬菜類 75℃ 以上，肉類食物 85℃ 以上。<br>2. 遇國定假日、停課或未供餐日（菜單空白），該日不列入本表。</p></div>`;
 }
 function mnLogHtml(i){
- const cur=mnCurrent(),days=mnDaysOf(cur),d=days[i]||{};
+ const days=MN_DRAFT?MN_DRAFT.days:mnDaysOf(mnCurrent()),d=days[i]||{};
  const title='桃園市蘆竹區海湖國小學校午餐廚房工作日誌';
  const ymd=d.date?d.date.split('-').map(Number):[0,0,0];
  const datestr=ymd[0]?`中華民國　${ymd[0]-1911}　年　${ymd[1]}　月　${ymd[2]}　日（星期${'一二三四五'[i]}）`:'中華民國　　　年　　月　　日（星期　）';
