@@ -71,7 +71,8 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 @page a3land{size:A3 landscape;margin:8mm}
 @page a4land{size:A4 landscape;margin:10mm}
 #t-a3,#t-kitchen{page:a3land}
-#t-overview,#t-daily,#t-reports,#t-cashier,#t-fuel{page:a4land}
+#t-overview,#t-daily,#t-reports,#t-cashier,#t-fuel,#t-overtime{page:a4land}
+.otbar{height:14px;background:#e3eef5;border-radius:7px;overflow:hidden;min-width:160px}.otbar i{display:block;height:100%;background:linear-gradient(90deg,#0b6e8c,#1e9e7a)}.otbar.over i{background:#d40000}
 @media print{
   @page{size:A3 landscape;margin:8mm}
   body{background:#fff}header,nav,.noprint{display:none!important}
@@ -90,6 +91,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <button data-t="reports" onclick="tab('reports',this)">🧾 午餐／安心對帳單</button>
 <button data-t="cashier" onclick="tab('cashier',this)">💰 出納收費清冊</button>
 <button data-t="fuel" onclick="tab('fuel',this)">🔥 基燃費收支</button>
+<button data-t="overtime" onclick="tab('overtime',this)">⏰ 加班費</button>
 <button data-t="a3" onclick="tab('a3',this)">📣 A3 用餐人數公告</button>
 <button data-t="kitchen" onclick="tab('kitchen',this)">🍳 廚房張貼版</button>
 <button data-t="base" onclick="tab('base',this)">🏫 各班基數</button>
@@ -167,6 +169,26 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <p class="small">金額填發票／收據實際金額；數量×單價僅供檢核，相差超過 1 元會標 ⚠。<span class="company-fuel-only" style="display:none">公司供餐撥付由每日明細勾選自動產生支出列，不用在此重複登記。</span></p>
 </div></section>
 
+<section id="t-overtime" class="hide"><div class="card">
+<h3>加班費總額及使用狀況（幸福早餐／午餐秘書）</h3>
+<div class="toolbar noprint">年度 <input id="otYear" class="num" onchange="OT_YEAR=+$('otYear').value||OT_YEAR;renderOvertime()"> 年（民國，市府每年底核定，依年度分開記，萬年可用）
+<button onclick="exportOvertimeExcel()">⬇️ 下載年底核銷表 Excel</button>
+<button onclick="window.print()">🖨️ 列印核銷表</button><span id="otMsg"></span></div>
+<div id="otWarn"></div><div id="otBody"></div>
+<h3 class="noprint">新增市府核定</h3>
+<div class="toolbar noprint"><select id="otApCat"><option>幸福早餐</option><option>午餐秘書</option></select>
+<input type="date" id="otApDate"> 核定總額 <input id="otApAmount" class="num" style="width:110px"> 元
+<input id="otApReason" class="wide" placeholder="核定文號／事由">
+<button class="primary" onclick="addOvertime('核定')">＋ 新增核定</button></div>
+<h3 class="noprint">新增領用登記</h3>
+<div class="toolbar noprint"><select id="otUseCat"><option>幸福早餐</option><option>午餐秘書</option></select>
+<input type="date" id="otUseDate"> 領用金額 <input id="otUseAmount" class="num" style="width:110px"> 元
+<input id="otUseReason" class="note" placeholder="領用事由（例：12月幸福早餐加班費）">
+<input id="otUseNote" placeholder="備註">
+<button class="primary" onclick="addOvertime('領用')">＋ 新增領用</button></div>
+<p class="small">幸福早餐與午餐秘書分開計算；核定可多筆（追加核定再加一筆），已用／剩餘／使用率自動計算，領用超過核定會紅字提醒。</p>
+</div></section>
+
 <section id="t-a3" class="hide">
 <div class="card noprint">
 公告年月 <input id="a3y" class="num"> 年 <input id="a3m" class="num"> 月
@@ -227,7 +249,8 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <script>
 const $=id=>document.getElementById(id);
 const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY);
-let BASE=[],STAFF=[],FIXED=[],DAILY=[],MONTHLY=[],FUEL_EXP=[],SETTINGS={},YEAR=115,pendingImport=null,schemaMissing=false;
+let BASE=[],STAFF=[],FIXED=[],DAILY=[],MONTHLY=[],FUEL_EXP=[],OVERTIME=[],SETTINGS={},YEAR=115,pendingImport=null,schemaMissing=false,otMissing=false;
+let OT_YEAR=new Date().getFullYear()-1911; // 加班費依民國年度（市府每年底核定）
 let COMPANY_FUEL_ENABLED=false; // 公司供餐基燃費撥付：預設隱藏，有需要再打開
 const COMPANY_FUEL_LS_KEY='haihu-lunch-company-fuel-enabled';
 function companyFuelEnabled(){return !!COMPANY_FUEL_ENABLED}
@@ -248,7 +271,7 @@ async function toggleCompanyFuel(on){
 async function login(){await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{hd:APP_CONFIG.SCHOOL_DOMAIN}}})}
 async function logout(){await sb.auth.signOut();location.reload()}
 function tab(t,btn){try{collectStaffDom();collectFixedDom()}catch(e){}document.querySelectorAll('nav button[data-t]').forEach(b=>b.classList.toggle('on',b===btn));
- ['overview','daily','reports','cashier','fuel','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
+ ['overview','daily','reports','cashier','fuel','overtime','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
 async function init(){
  const {data:{session}}=await sb.auth.getSession(); if(!session)return;
  const user=session.user;
@@ -267,21 +290,23 @@ async function loadAll(){
  SETTINGS={...SETTINGS,company_fuel_enabled:COMPANY_FUEL_ENABLED};
  try{localStorage.setItem(COMPANY_FUEL_LS_KEY,COMPANY_FUEL_ENABLED?'1':'0')}catch(e){}
  $('officePortion').value=SETTINGS.office_portion??27;$('kOfficePortion').value=$('officePortion').value; $('g6svc').value=SETTINGS.grade6_service??0;
- const [b,sf,dy,mo,fe]=await Promise.all([
+ const [b,sf,dy,mo,fe,ot]=await Promise.all([
   sb.from('lunch_base').select('*').eq('school_year',YEAR).order('sort'),
   sb.from('lunch_staff').select('*').eq('school_year',YEAR).order('sort'),
   sb.from('lunch_daily').select('*').eq('school_year',YEAR).order('date'),
   sb.from('lunch_monthly').select('*').eq('school_year',YEAR).order('month'),
-  sb.from('lunch_fuel_expenses').select('*').eq('school_year',YEAR).order('date')]);
+  sb.from('lunch_fuel_expenses').select('*').eq('school_year',YEAR).order('date'),
+  sb.from('lunch_overtime').select('*').order('date')]);
  schemaMissing=!!(dy.error||mo.error||fe.error);
  BASE=b.data||[];const allStaff=sf.data||[];
  STAFF=allStaff.filter(r=>(r.source||'roster')==='roster');
  FIXED=allStaff.filter(r=>r.source==='fixed_sheet');
  DAILY=(dy.data||[]).map(r=>({...r,date:String(r.date).slice(0,10)}));
+ otMissing=!!ot.error;OVERTIME=(ot.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  MONTHLY=mo.data||[];FUEL_EXP=(fe.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  renderAll();
 }
-function renderAll(){renderOverview();renderDaily();renderReports();renderCashier();renderFuel();
+function renderAll(){renderOverview();renderDaily();renderReports();renderCashier();renderFuel();renderOvertime();
  renderBase();renderStaff();renderA3();renderKitchen();syncCompanyFuelUI()}
 const sum=(arr,f)=>arr.reduce((a,x)=>a+(+f(x)||0),0);
 function classRows(){return BASE.filter(r=>r.category==='國小班級'||r.category==='附幼班級')}
@@ -1008,6 +1033,97 @@ function exportFuelExcel(){
   ['本期收支差額',f.incUpper-f.expUpper,f.incLower-f.expLower,f.incTotal-f.expTotal],
   ['累計結餘',f.balUpper,f.balLower,f.balLower]);
  downloadAOA(aoa,'基燃費收支明細','海湖基燃費收支-'+YEAR+'學年度.xlsx',[16,11,16,30,20,10,10,14,20,10,18])}
+
+/* ===== 加班費（幸福早餐／午餐秘書，市府每年底核定，依年度） ===== */
+const OT_CATS=['幸福早餐','午餐秘書'];
+function overtimeSummary(rows,year){
+ return OT_CATS.map(cat=>{
+  const r=rows.filter(x=>+x.year===+year&&x.category===cat);
+  const approved=sum(r.filter(x=>x.entry_type==='核定'),x=>x.amount);
+  const used=sum(r.filter(x=>x.entry_type==='領用'),x=>x.amount);
+  return{category:cat,approved,used,remain:approved-used,
+   rate:approved?used/approved:(used?Infinity:0),
+   approvals:r.filter(x=>x.entry_type==='核定'),
+   uses:r.filter(x=>x.entry_type==='領用').sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')))}})}
+function renderOvertime(){
+ if(!$('otYear').value)$('otYear').value=OT_YEAR;
+ const today=new Date().toISOString().slice(0,10);
+ if(!$('otApDate').value)$('otApDate').value=today;
+ if(!$('otUseDate').value)$('otUseDate').value=today;
+ $('otWarn').innerHTML=otMissing?'<div class="warn">⚠ 尚未建立加班費資料表：請先在 Supabase SQL Editor 執行新版 schema.sql（新增 lunch_overtime），再重新整理。</div>':'';
+ const sums=overtimeSummary(OVERTIME,OT_YEAR);
+ const tot={approved:sum(sums,x=>x.approved),used:sum(sums,x=>x.used)};
+ tot.remain=tot.approved-tot.used;tot.rate=tot.approved?tot.used/tot.approved:0;
+ const pct=r=>isFinite(r)?(Math.round(r*1000)/10)+'%':'—';
+ let h='<p><b>'+esc(SETTINGS.school_name||'海湖國民小學')+' '+OT_YEAR+' 年度加班費總額及使用狀況表</b>　製表日期 '+new Date().toLocaleDateString('zh-TW')+'</p>';
+ h+='<div>'+sums.map(x=>'<span class="stat">'+x.category+' 核定 <b>'+fmt(x.approved)+'</b> 元・已用 <b>'+fmt(x.used)+'</b>・剩餘 <b style="color:'+(x.remain<0?'#d40000':'#0b6e8c')+'">'+fmt(x.remain)+'</b>・使用率 <b>'+pct(x.rate)+'</b></span>').join('')
+  +'<span class="stat">兩項合計 核定 <b>'+fmt(tot.approved)+'</b>・已用 <b>'+fmt(tot.used)+'</b>・剩餘 <b>'+fmt(tot.remain)+'</b>・使用率 <b>'+pct(tot.rate)+'</b></span></div>';
+ h+='<h3>一、核定與使用總覽</h3><table><tr><th class="left">項目</th><th>市府核定總額</th><th>已領用</th><th>剩餘</th><th>使用率</th><th style="min-width:170px">使用進度</th><th>狀態</th></tr>'
+  +sums.map(x=>'<tr><td class="left"><b>'+x.category+'加班費</b></td><td class="money">'+fmt(x.approved)+'</td><td class="money">'+fmt(x.used)
+   +'</td><td class="money"><b'+(x.remain<0?' style="color:#d40000"':'')+'>'+fmt(x.remain)+'</b></td><td>'+pct(x.rate)+'</td>'
+   +'<td><div class="otbar'+(x.rate>1?' over':'')+'"><i style="width:'+Math.min(100,Math.round((isFinite(x.rate)?x.rate:1)*100))+'%"></i></div></td>'
+   +'<td>'+(x.approved===0&&x.used===0?'尚未核定':x.remain<0?'⚠ 超支 '+fmt(-x.remain)+' 元':x.remain===0?'✔ 已用完':'✔ 尚餘 '+fmt(x.remain)+' 元')+'</td></tr>').join('')
+  +'<tr class="grand"><td class="left">合計</td><td class="money">'+fmt(tot.approved)+'</td><td class="money">'+fmt(tot.used)
+  +'</td><td class="money">'+fmt(tot.remain)+'</td><td>'+pct(tot.rate)+'</td><td></td><td></td></tr></table>';
+ sums.forEach(x=>{
+  h+='<h3>二、'+x.category+'加班費 — 核定紀錄</h3><table><tr><th>核定日期</th><th>核定金額</th><th class="left">核定文號／事由</th><th class="noprint"></th></tr>'
+   +(x.approvals.length?x.approvals.map(r=>'<tr><td>'+esc(r.date||'')+'</td><td class="money"><b>'+fmt(r.amount)+'</b></td><td class="left">'+esc(r.reason||'')+(r.note?'（'+esc(r.note)+'）':'')
+     +'</td><td class="noprint"><button onclick="delOvertime(\''+r.id+'\')">刪除</button></td></tr>').join('')
+    :'<tr><td colspan="4">尚無核定紀錄（下方新增市府核定）</td></tr>')
+   +'<tr class="grand"><td class="left">核定總額</td><td class="money">'+fmt(x.approved)+'</td><td colspan="2"></td></tr></table>';
+  let cum=0;
+  h+='<h3>三、'+x.category+'加班費 — 領用明細</h3><table><tr><th>領用日期</th><th>領用金額</th><th class="left">領用事由</th><th class="left">備註</th><th>累計已用</th><th>領用後剩餘</th><th class="noprint"></th></tr>'
+   +(x.uses.length?x.uses.map(r=>{cum+=+r.amount||0;const rem=x.approved-cum;
+     return '<tr><td>'+esc(r.date||'')+'</td><td class="money"><b>'+fmt(r.amount)+'</b></td><td class="left">'+esc(r.reason||'')+'</td><td class="left">'+esc(r.note||'')
+     +'</td><td class="money">'+fmt(cum)+'</td><td class="money"'+(rem<0?' style="color:#d40000;font-weight:900"':'')+'>'+fmt(rem)+'</td>'
+     +'<td class="noprint"><button onclick="delOvertime(\''+r.id+'\')">刪除</button></td></tr>'}).join('')
+    :'<tr><td colspan="7">尚無領用登記</td></tr>')
+   +'<tr class="grand"><td class="left">已領用合計</td><td class="money">'+fmt(x.used)+'</td><td colspan="2" class="left">核定 '+fmt(x.approved)+' 元，使用率 '+pct(x.rate)+'</td>'
+   +'<td class="money">'+fmt(x.used)+'</td><td class="money">'+fmt(x.remain)+'</td><td class="noprint"></td></tr></table>'});
+ h+='<div class="'+(tot.remain<0?'warn':'ok')+'">勾稽：核定總額 '+fmt(tot.approved)+' 元 － 已領用 '+fmt(tot.used)+' 元 ＝ 剩餘 '+fmt(tot.remain)+' 元'
+  +(tot.remain<0?'，⚠ 已超支，請確認核定或領用金額。':'，一致。')+'</div>'+MAKER_FOOT;
+ $('otBody').innerHTML=h;
+}
+async function addOvertime(type){
+ const ap=type==='核定';
+ const row={year:OT_YEAR,category:$(ap?'otApCat':'otUseCat').value,entry_type:type,
+  date:$(ap?'otApDate':'otUseDate').value||null,
+  amount:+$(ap?'otApAmount':'otUseAmount').value||0,
+  reason:$(ap?'otApReason':'otUseReason').value.trim()||null,
+  note:ap?null:($('otUseNote').value.trim()||null)};
+ if(!row.date||!row.amount){alert('請填日期與金額');return}
+ const{error}=await sb.from('lunch_overtime').insert(row);
+ if(error){alert('新增失敗：'+error.message+'（請確認已執行新版 schema.sql）');return}
+ [ap?'otApAmount':'otUseAmount',ap?'otApReason':'otUseReason'].forEach(id=>$(id).value='');
+ if(!ap)$('otUseNote').value='';
+ await loadAll();tab('overtime',document.querySelector('[data-t="overtime"]'));
+ $('otMsg').textContent='已新增'+type+' '+fmt(row.amount)+' 元'}
+async function delOvertime(id){
+ if(!confirm('刪除這筆加班費紀錄？'))return;
+ const{error}=await sb.from('lunch_overtime').delete().eq('id',id);
+ if(error){alert('刪除失敗：'+error.message);return}
+ await loadAll();tab('overtime',document.querySelector('[data-t="overtime"]'))}
+function exportOvertimeExcel(){
+ const sums=overtimeSummary(OVERTIME,OT_YEAR);
+ const tot={approved:sum(sums,x=>x.approved),used:sum(sums,x=>x.used)};
+ tot.remain=tot.approved-tot.used;
+ const aoa=[[esc(SETTINGS.school_name||'海湖國民小學')+' '+OT_YEAR+' 年度加班費總額及使用狀況表（年底核銷）'],
+  ['製表日期',new Date().toLocaleDateString('zh-TW')],[],
+  ['一、核定與使用總覽'],['項目','市府核定總額','已領用','剩餘','使用率']];
+ sums.forEach(x=>aoa.push([x.category+'加班費',x.approved,x.used,x.remain,x.approved?x.used/x.approved:'']));
+ aoa.push(['合計',tot.approved,tot.used,tot.remain,tot.approved?tot.used/tot.approved:'']);
+ sums.forEach(x=>{
+  aoa.push([],['二、'+x.category+'加班費 — 核定紀錄'],['核定日期','核定金額','核定文號／事由']);
+  x.approvals.forEach(r=>aoa.push([r.date||'',+r.amount||0,r.reason||'']));
+  aoa.push(['核定總額',x.approved,''],[],
+   ['三、'+x.category+'加班費 — 領用明細'],['領用日期','領用金額','領用事由','備註','累計已用','領用後剩餘']);
+  let cum=0;x.uses.forEach(r=>{cum+=+r.amount||0;
+   aoa.push([r.date||'',+r.amount||0,r.reason||'',r.note||'',cum,x.approved-cum])});
+  aoa.push(['已領用合計',x.used,'核定 '+x.approved+' 元','','',x.remain])});
+ aoa.push([],['勾稽','核定 '+tot.approved+' － 已領用 '+tot.used+' ＝ 剩餘 '+tot.remain],[],
+  ['製表人：＿＿＿＿＿＿＿＿']);
+ downloadAOAWithStamp(aoa,'加班費核銷表','海湖加班費總額及使用狀況-'+OT_YEAR+'年度.xlsx',[22,16,34,20,16,16])}
+
 function renderA3(){
  const t=totals(),cls=classRows();
  const portion=+$('officePortion').value||0,g6=+$('g6svc').value||0;
