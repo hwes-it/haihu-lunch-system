@@ -71,7 +71,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 @page a3land{size:A3 landscape;margin:8mm}
 @page a4land{size:A4 landscape;margin:10mm}
 #t-a3,#t-kitchen{page:a3land}
-#t-overview,#t-daily,#t-reports,#t-cashier,#t-fuel,#t-overtime,#t-budget{page:a4land}
+#t-overview,#t-daily,#t-reports,#t-cashier,#t-fuel,#t-overtime,#t-budget,#t-guidance{page:a4land}
 .otbar{height:14px;background:#e3eef5;border-radius:7px;overflow:hidden;min-width:160px}.otbar i{display:block;height:100%;background:linear-gradient(90deg,#0b6e8c,#1e9e7a)}.otbar.over i{background:#d40000}
 @media print{
   @page{size:A3 landscape;margin:8mm}
@@ -93,6 +93,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <button data-t="fuel" onclick="tab('fuel',this)">🔥 基燃費收支</button>
 <button data-t="overtime" onclick="tab('overtime',this)">⏰ 加班費</button>
 <button data-t="budget" onclick="tab('budget',this)">🏛️ 下授預算</button>
+<button data-t="guidance" onclick="tab('guidance',this)">👩‍🏫 導師午餐指導費</button>
 <button data-t="bread" onclick="tab('bread',this)">🍞 用餐人數／換麵包</button>
 <button data-t="a3" onclick="tab('a3',this)">📣 A3 用餐人數公告</button>
 <button data-t="kitchen" onclick="tab('kitchen',this)">🍳 廚房張貼版</button>
@@ -102,6 +103,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <span id="who" style="align-self:center"></span>
 <button onclick="logout()">登出</button></nav>
 <main>
+<div id="brGlobalBanner" class="noprint"></div>
 <section id="t-overview"><div class="card">
 <h3>總覽與月報表（連動每日明細）</h3>
 <div id="schemaWarn"></div><div id="overviewStats"></div>
@@ -220,6 +222,30 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <p class="small">六項經費依會計年度控管、三章一Q依學期控管；剩餘＝下授－累計動支，執行率與超支自動提醒。金額只存雲端、不進公開程式；重新匯入同一檔以內容鍵去重、不重複累加。</p>
 </div></section>
 
+<section id="t-guidance" class="hide"><div class="card">
+<h3>導師午餐指導費（8–12月／1–6月，萬年期別）</h3>
+<div class="toolbar noprint">年度 <input id="gdYear" class="num" onchange="GD_YEAR=+$('gdYear').value||GD_YEAR;renderGuidance()"> 年
+期別 <select id="gdPeriod" onchange="GD_PERIOD=this.value;renderGuidance()"><option value="8-12">8–12月（下半年，4個計費月）</option><option value="1-6">1–6月（上半年，5個計費月）</option></select>
+部別 <input id="gdUnit" style="width:90px" value="國小部">
+<button class="primary" onclick="saveGuidance()">💾 儲存本期</button>
+<button onclick="syncGuidanceRoster()">🔄 從教職員名冊／班級帶入導師</button>
+<button onclick="exportGuidanceExcel()">⬇️ 下載印領清冊 Excel</button>
+<button onclick="window.print()">🖨️ 列印清冊</button><span id="gdMsg"></span></div>
+<div id="gdWarn"></div><div id="gdBody"></div>
+<h3 class="noprint">新增導師／代課紀錄</h3>
+<div class="toolbar noprint"><input id="gdNewClass" placeholder="班級（例：一年甲班）"><input id="gdNewName" placeholder="導師姓名">
+<button onclick="addGuidanceTeacher()">＋ 新增導師</button></div>
+<div class="toolbar noprint"><select id="gdSubMonth"></select><input id="gdSubDate" placeholder="代課日期說明"><input id="gdSubClass" placeholder="被代班級">
+<input id="gdSubOrig" placeholder="被代導師"><input id="gdSubName" placeholder="代課老師">天數 <input id="gdSubDays" class="num" value="1">
+<button class="primary" onclick="addGuidanceSub()">＋ 新增代課</button></div>
+<h3 class="noprint">匯入導師午餐指導費 Excel</h3>
+<div class="toolbar noprint"><input type="file" id="gdImpFile" accept=".xlsx,.xls">
+<button onclick="previewGuidanceImport()">預覽核對</button>
+<button class="primary" id="gdImpBtn" onclick="doGuidanceImport()" disabled>確認匯入（覆蓋該期）</button></div>
+<pre id="gdImpInfo" style="white-space:pre-wrap"></pre>
+<p class="small">照原表規則：每月指導費預設 300 元，8–9月／1–2月合併為 1 個計費月；事假（含家庭照顧假）累計 7 天內全額，逾 7 天起按當月實際上課天數扣發；中途異動填在職天數（留白＝全月）；代課有指導事實即按日核發、同人自動歸戶。姓名與金額只存雲端允許名單，不進公開程式。</p>
+</div></section>
+
 <section id="t-bread" class="hide">
 <div class="card"><label>學年度 <input id="brYear" style="width:80px" onchange="brSwitchYear(this.value)"></label> <button onclick="brAddClass()">＋新增班級</button> <button onclick="brNewYear()">新學年（人數歸零保留班級）</button><h2>各班用餐人數（轉出入直接改，自動儲存）</h2><div id="brTbl"></div>
 <p class="total" id="brTotals" style="font-size:1.3rem;font-weight:bold"></p>
@@ -231,7 +257,17 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <div id="brBanner"></div>
 <label>活動日期 <input type="date" id="brEvDate" style="width:auto"></label>
 <label>活動名稱 <input id="brEvName" style="width:160px" placeholder="例：戶外教育"></label>
+<label>參加班級 <input id="brEvClass" style="width:180px" placeholder="例：三年甲班、三年乙班"></label>
 <button onclick="brAddEvent()">＋新增提醒</button>
+<p class="small">活動前 7 天起，午餐系統上方與午秘資訊業務儀表板都會出現橫幅提醒通知廠商換麵包（同一台電腦瀏覽器）。</p>
+<h3>📥 匯入活動日期（Excel／CSV／貼上）</h3>
+<p class="small">欄位順序：日期、活動名稱、參加班級（有標題列會自動辨識；日期可寫 2026/1/5、115/1/5 或 Excel 日期）。先預覽核對，確認後才匯入，重複活動自動略過。</p>
+<div class="toolbar"><input type="file" id="brImpFile" accept=".xlsx,.xls,.csv" onchange="brPreviewImportFile(this)">
+<button onclick="brDownloadEventTemplate()">⬇️ 下載匯入範本</button></div>
+<textarea id="brImpText" style="width:100%;height:90px" placeholder="或直接貼上，一行一筆，例：&#10;115/1/5&#9;戶外教育&#9;三年甲班、三年乙班&#10;2026/1/12,大型活動,全校"></textarea>
+<div class="toolbar"><button onclick="brPreviewImportText()">預覽貼上內容</button>
+<button class="primary" id="brImpBtn" onclick="brDoImportEvents()" disabled>確認匯入</button><span id="brImpMsg"></span></div>
+<pre id="brImpInfo" style="white-space:pre-wrap"></pre>
 <div id="brEvents"></div></div>
 <div class="card"><h2>戶外教育／換麵包</h2>
 <label>日期 <input type="date" id="brDate" style="width:auto"></label>
@@ -302,8 +338,9 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <script>
 const $=id=>document.getElementById(id);
 const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY);
-let BASE=[],STAFF=[],FIXED=[],DAILY=[],MONTHLY=[],FUEL_EXP=[],OVERTIME=[],BUDGET=[],SETTINGS={},YEAR=115,pendingImport=null,pendingBudgetImport=null,schemaMissing=false,otMissing=false,bdMissing=false;
+let BASE=[],STAFF=[],FIXED=[],DAILY=[],MONTHLY=[],FUEL_EXP=[],OVERTIME=[],BUDGET=[],GUIDANCE=[],SETTINGS={},YEAR=115,pendingImport=null,pendingBudgetImport=null,pendingGuidanceImport=null,schemaMissing=false,otMissing=false,bdMissing=false,gdMissing=false;
 let OT_YEAR=new Date().getFullYear()-1911; // 加班費依民國年度（市府每年底核定）
+let GD_YEAR=new Date().getFullYear()-1911,GD_PERIOD=(new Date().getMonth()+1>=8?'8-12':'1-6'); // 導師指導費萬年期別
 let BD_YEAR=(new Date().getFullYear()-1911)+'年度',BD_SEM=(new Date().getFullYear()-1911)+'-1學期'; // 下授預算檢視期別
 let COMPANY_FUEL_ENABLED=false; // 公司供餐基燃費撥付：預設隱藏，有需要再打開
 const COMPANY_FUEL_LS_KEY='haihu-lunch-company-fuel-enabled';
@@ -325,7 +362,7 @@ async function toggleCompanyFuel(on){
 async function login(){await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{hd:APP_CONFIG.SCHOOL_DOMAIN}}})}
 async function logout(){await sb.auth.signOut();location.reload()}
 function tab(t,btn){try{collectStaffDom();collectFixedDom()}catch(e){}document.querySelectorAll('nav button[data-t]').forEach(b=>b.classList.toggle('on',b===btn));
- ['overview','daily','reports','cashier','fuel','overtime','budget','bread','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
+ ['overview','daily','reports','cashier','fuel','overtime','budget','guidance','bread','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
 async function init(){
  const {data:{session}}=await sb.auth.getSession(); if(!session)return;
  const user=session.user;
@@ -344,14 +381,15 @@ async function loadAll(){
  SETTINGS={...SETTINGS,company_fuel_enabled:COMPANY_FUEL_ENABLED};
  try{localStorage.setItem(COMPANY_FUEL_LS_KEY,COMPANY_FUEL_ENABLED?'1':'0')}catch(e){}
  $('officePortion').value=SETTINGS.office_portion??27;$('kOfficePortion').value=$('officePortion').value; $('g6svc').value=SETTINGS.grade6_service??0;
- const [b,sf,dy,mo,fe,ot,bd]=await Promise.all([
+ const [b,sf,dy,mo,fe,ot,bd,gd]=await Promise.all([
   sb.from('lunch_base').select('*').eq('school_year',YEAR).order('sort'),
   sb.from('lunch_staff').select('*').eq('school_year',YEAR).order('sort'),
   sb.from('lunch_daily').select('*').eq('school_year',YEAR).order('date'),
   sb.from('lunch_monthly').select('*').eq('school_year',YEAR).order('month'),
   sb.from('lunch_fuel_expenses').select('*').eq('school_year',YEAR).order('date'),
   sb.from('lunch_overtime').select('*').order('date'),
-  sb.from('lunch_budget').select('*').order('date')]);
+  sb.from('lunch_budget').select('*').order('date'),
+  sb.from('lunch_guidance').select('*').order('sort')]);
  schemaMissing=!!(dy.error||mo.error||fe.error);
  BASE=b.data||[];const allStaff=sf.data||[];
  STAFF=allStaff.filter(r=>(r.source||'roster')==='roster');
@@ -359,10 +397,11 @@ async function loadAll(){
  DAILY=(dy.data||[]).map(r=>({...r,date:String(r.date).slice(0,10)}));
  otMissing=!!ot.error;OVERTIME=(ot.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  bdMissing=!!bd.error;BUDGET=(bd.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
+ gdMissing=!!gd.error;GUIDANCE=gd.data||[];
  MONTHLY=mo.data||[];FUEL_EXP=(fe.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  renderAll();
 }
-function renderAll(){renderOverview();renderDaily();renderReports();renderCashier();renderFuel();renderOvertime();renderBudget();
+function renderAll(){renderOverview();renderDaily();renderReports();renderCashier();renderFuel();renderOvertime();renderBudget();renderGuidance();
  renderBase();renderStaff();renderA3();renderKitchen();renderBread();syncCompanyFuelUI()}
 const sum=(arr,f)=>arr.reduce((a,x)=>a+(+f(x)||0),0);
 function classRows(){return BASE.filter(r=>r.category==='國小班級'||r.category==='附幼班級')}
@@ -1350,6 +1389,291 @@ function exportBudgetExcel(){
  XLSX.writeFile(wb,'海湖市府下授經費預算控管-'+BD_YEAR+'-'+BD_SEM+'.xlsx')}
 
 
+/* ===== 導師午餐指導費（照原表：月300、事假逾7天扣發、代課按日、8-12/1-6萬年） ===== */
+const GD_MONTHS={'8-12':['8-9月','10月','11月','12月'],'1-6':['1-2月','3月','4月','5月','6月']};
+function gdDefaultSettings(period){return{unit:'國小部',monthly:300,free_limit:7,subsidy91:200,
+ months:GD_MONTHS[period].map(label=>({label,planned:0,typhoon:0,other:0,note:''}))}}
+function gdRows(){return GUIDANCE.filter(r=>+r.year===+GD_YEAR&&r.period===GD_PERIOD)}
+function gdState(rows){
+ rows=rows||gdRows();
+ const setRow=rows.find(r=>r.entry_type==='settings');
+ const settings={...gdDefaultSettings(GD_PERIOD),...(setRow?setRow.payload||{}:{})};
+ settings.months=GD_MONTHS[GD_PERIOD].map((label,i)=>({label,planned:0,typhoon:0,other:0,note:'',...((settings.months||[])[i]||{}),label}));
+ const teachers=rows.filter(r=>r.entry_type==='teacher').sort((a,b)=>(a.sort||0)-(b.sort||0))
+  .map(r=>({...r,payload:{prior:0,leave:[0,0,0,0,0],work:[null,null,null,null,null],...(r.payload||{})}}));
+ const subs=rows.filter(r=>r.entry_type==='substitute').sort((a,b)=>(a.sort||0)-(b.sort||0))
+  .map(r=>({...r,payload:{month:GD_MONTHS[GD_PERIOD][0],date_text:'',class_name:'',orig_name:'',sub_name:'',days:1,...(r.payload||{})}}));
+ return{settings,teachers,subs}}
+function guidanceCalc(settings,teachers,subs,period){
+ const labels=GD_MONTHS[period||GD_PERIOD],monthly=+settings.monthly||0,limit=+settings.free_limit||0;
+ const months=settings.months.map((m,i)=>({...m,label:labels[i],
+  actual:Math.max(0,(+m.planned||0)-(+m.typhoon||0)-(+m.other||0))}));
+ const tLines=teachers.map(t=>{
+  const p=t.payload||{},leave=labels.map((_,i)=>+((p.leave||[])[i])||0),
+   work=labels.map((_,i)=>{const v=(p.work||[])[i];return v===''||v==null?null:+v});
+  let cum=+p.prior||0;const deduct=[],amounts=[];
+  labels.forEach((_,i)=>{const before=Math.max(0,cum-limit);cum+=leave[i];
+   deduct.push(Math.max(0,cum-limit)-before);
+   const act=months[i].actual;
+   amounts.push(!act?0:Math.max(0,(work[i]==null?monthly:Math.round(monthly/act*Math.min(work[i],act)))
+    -Math.round(monthly/act*deduct[i])))});
+  const total=sum(amounts,x=>x);
+  const notes=[];
+  if(leave.every(x=>!x)&&work.every(x=>x==null))notes.push((period||GD_PERIOD)+'月（共'+labels.length+'個月）');
+  else{notes.push((period||GD_PERIOD)+'月（事假含家照累計'+cum+'天）');
+   labels.forEach((lab,i)=>{if(work[i]!=null)notes.push(lab+'在職'+work[i]+'天('+monthly+'÷'+months[i].actual+'×'+work[i]+'='+amounts[i]+')');
+    if(deduct[i]>0)notes.push(lab+'逾'+limit+'天扣'+deduct[i]+'天')})}
+  return{...t,leave,work,deduct,amounts,total,cumLeave:cum,note:notes.join('；')}});
+ const sLines=subs.map(s=>{const p=s.payload||{},mi=labels.indexOf(p.month),act=mi>=0?months[mi].actual:0;
+  const amount=act?Math.round(monthly/act*(+p.days||0)):0;
+  return{...s,monthIndex:mi,actual:act,amount,valid:mi>=0&&act>0,
+   calc:(p.month||'')+'代'+(p.class_name||'')+'('+(p.orig_name||'')+')'+(+p.days||0)+'天('+monthly+'÷'+act+'×'+(+p.days||0)+'='+amount+')'}});
+ const subAgg={};sLines.forEach(s=>{const n=(s.payload.sub_name||'').trim();if(!n)return;
+  subAgg[n]=subAgg[n]||{name:n,count:0,days:0,amount:0};
+  subAgg[n].count++;subAgg[n].days+=+s.payload.days||0;subAgg[n].amount+=s.amount});
+ const teacherTotal=sum(tLines,x=>x.total),subTotal=sum(sLines,x=>x.amount);
+ const roster=[...tLines.filter(x=>x.name).map(x=>({type:'導師',class_name:x.class_name||'',name:x.name,amount:x.total,note:x.note})),
+  ...Object.values(subAgg).map(x=>({type:'代課老師',class_name:'多班代課',name:x.name+'(代)',amount:x.amount,
+   note:'代課指導共'+x.count+'筆、合計'+x.days+'天（詳見代課明細）'}))];
+ const monthTotals=labels.map((lab,i)=>({label:lab,actual:months[i].actual,
+  teacher:sum(tLines,x=>x.amounts[i]),sub:sum(sLines.filter(x=>x.monthIndex===i),x=>x.amount)}));
+ monthTotals.forEach(x=>x.total=x.teacher+x.sub);
+ return{months,tLines,sLines,subAgg:Object.values(subAgg),teacherTotal,subTotal,total:teacherTotal+subTotal,
+  roster,monthTotals,actualDays:sum(months,x=>x.actual)}}
+function renderGuidance(){
+ if(!$('gdBody'))return;
+ $('gdYear').value=GD_YEAR;$('gdPeriod').value=GD_PERIOD;
+ $('gdWarn').innerHTML=gdMissing?'<div class="warn">⚠ 尚未建立導師指導費資料表：請先在 Supabase SQL Editor 執行新版 schema.sql（新增 lunch_guidance），再重新整理。</div>':'';
+ const{settings,teachers,subs}=gdState();$('gdUnit').value=settings.unit||'國小部';
+ const c=guidanceCalc(settings,teachers,subs),labels=GD_MONTHS[GD_PERIOD];
+ $('gdSubMonth').innerHTML=labels.map(x=>'<option>'+x+'</option>').join('');
+ const bd=budgetSummary(BUDGET,GD_YEAR+'年度',BD_SEM).find(x=>x.category==='導師午餐指導費')||{quota:0,spent:0,remain:0};
+ const split91=settings.monthly?Math.round(c.total*(+settings.subsidy91||0)/settings.monthly):0,splitK=c.total-split91;
+ const shortfall=Math.max(0,c.total-bd.remain);
+ let h='<div><span class="stat">本期核發總額 <b>'+fmt(c.total)+'</b> 元</span>'
+  +'<span class="stat">導師 <b>'+fmt(c.teacherTotal)+'</b>（'+teachers.length+' 人）</span>'
+  +'<span class="stat">代課 <b>'+fmt(c.subTotal)+'</b>（'+subs.length+' 筆／'+c.subAgg.length+' 人）</span>'
+  +'<span class="stat">實際上課 <b>'+c.actualDays+'</b> 天</span>'
+  +'<span class="stat">領款 <b>'+c.roster.length+'</b> 人</span></div>';
+ h+='<h3>一、參數與各月上課日</h3><div class="toolbar noprint">每月標準 <input id="gdMonthly" class="num" value="'+settings.monthly+'"> 元'
+  +' 事假免扣上限 <input id="gdLimit" class="num" value="'+settings.free_limit+'"> 天'
+  +' 91Y補助單價 <input id="gd91" class="num" value="'+settings.subsidy91+'"> 元（K00014加碼 '+(settings.monthly-settings.subsidy91)+' 元）</div>';
+ h+='<table><tr><th>計費月份</th><th>原訂上課天數</th><th>颱風假</th><th>其他臨時假日</th><th>實際上課天數</th><th>實際每日單價</th><th class="left">非上課日事由</th></tr>'
+  +c.months.map((m,i)=>'<tr><td><b>'+m.label+'</b></td>'
+   +['planned','typhoon','other'].map(k=>'<td><input class="num" data-gdm="'+i+'" data-gdk="'+k+'" value="'+(+m[k]||0)+'"></td>').join('')
+   +'<td><b>'+m.actual+'</b></td><td>'+(m.actual?(settings.monthly/m.actual).toFixed(2):'—')+'</td>'
+   +'<td class="left"><input class="note" data-gdm="'+i+'" data-gdk="note" value="'+esc(m.note||'')+'"></td></tr>').join('')
+  +'<tr class="subtotal"><td>本期合計</td><td>'+sum(c.months,x=>+x.planned||0)+'</td><td>'+sum(c.months,x=>+x.typhoon||0)+'</td><td>'+sum(c.months,x=>+x.other||0)+'</td><td>'+c.actualDays+'</td><td colspan="2"></td></tr></table>';
+ h+='<h3 class="noprint">二、導師名冊與事假／在職輸入（與教職員名冊共用）</h3><div style="overflow:auto"><table><tr><th>班級</th><th>導師姓名</th><th>前期累計</th>'
+  +labels.map(x=>'<th>'+x+'<br>事假含家照</th>').join('')+labels.map(x=>'<th>'+x+'<br>在職天數</th>').join('')
+  +'<th>累計事假</th><th>實領總額</th><th class="left">計算說明</th><th></th></tr>'
+  +(c.tLines.length?c.tLines.map((t,i)=>'<tr><td><input style="width:100px" data-gdt="'+i+'" data-gdk="class_name" value="'+esc(t.class_name||'')+'"></td>'
+   +'<td><input style="width:100px" data-gdt="'+i+'" data-gdk="name" value="'+esc(t.name||'')+'"></td>'
+   +'<td><input class="num" data-gdt="'+i+'" data-gdk="prior" value="'+(+t.payload.prior||0)+'"></td>'
+   +labels.map((_,j)=>'<td><input class="num" data-gdt="'+i+'" data-gdk="leave'+j+'" value="'+t.leave[j]+'"></td>').join('')
+   +labels.map((_,j)=>'<td><input class="num" data-gdt="'+i+'" data-gdk="work'+j+'" value="'+(t.work[j]==null?'':t.work[j])+'" placeholder="全月"></td>').join('')
+   +'<td>'+t.cumLeave+'</td><td class="money"><b>'+fmt(t.total)+'</b></td><td class="left">'+esc(t.note)+'</td>'
+   +'<td><button onclick="delGuidance(\''+t.id+'\')">刪除</button></td></tr>').join('')
+   :'<tr><td colspan="20">尚無導師資料：按「從教職員名冊／班級帶入導師」或匯入原檔</td></tr>')
+  +'<tr class="subtotal"><td colspan="'+(3+labels.length*2)+'">導師合計</td><td></td><td class="money">'+fmt(c.teacherTotal)+'</td><td colspan="2"></td></tr></table></div>';
+ h+='<h3 class="noprint">三、代課指導紀錄</h3><div style="overflow:auto"><table><tr><th>計費月份</th><th>代課日期說明</th><th>被代班級</th><th>被代導師</th><th>代課老師</th><th>指導天數</th><th>當月上課天</th><th>應發代課費</th><th class="left">計算式／檢核</th><th></th></tr>'
+  +(c.sLines.length?c.sLines.map((s,i)=>'<tr><td><select data-gds="'+i+'" data-gdk="month">'+labels.map(x=>'<option'+(x===s.payload.month?' selected':'')+'>'+x+'</option>').join('')+'</select></td>'
+   +['date_text','class_name','orig_name','sub_name'].map(k=>'<td><input style="width:105px" data-gds="'+i+'" data-gdk="'+k+'" value="'+esc(s.payload[k]||'')+'"></td>').join('')
+   +'<td><input class="num" data-gds="'+i+'" data-gdk="days" value="'+(+s.payload.days||0)+'"></td><td>'+s.actual+'</td>'
+   +'<td class="money"><b>'+fmt(s.amount)+'</b></td><td class="left">'+esc(s.calc)+(s.valid?' ✓':' ⚠ 月份或上課天數異常')+'</td>'
+   +'<td><button onclick="delGuidance(\''+s.id+'\')">刪除</button></td></tr>').join('')
+   :'<tr><td colspan="10">尚無代課紀錄</td></tr>')
+  +'<tr class="subtotal"><td colspan="5">代課指導費合計</td><td>'+sum(subs,x=>+x.payload.days||0)+'</td><td></td><td class="money">'+fmt(c.subTotal)+'</td><td colspan="2"></td></tr></table></div>';
+ h+='<h3>四、正式發放清冊</h3><p><b>'+GD_YEAR+'年'+esc(settings.unit||'國小部')+'導師'+GD_PERIOD+'月午餐指導費發放清冊（合計：'+fmt(c.total)+'元）</b><br>'
+  +'<span class="small">核發標準：每月 '+settings.monthly+' 元（'+labels[0]+'合併算1個月，共'+labels.length+'個月）｜事假（含家庭照顧假）'+settings.free_limit+' 天以內全額，逾 '+settings.free_limit+' 天起按日扣發｜代課依實際指導天數核發</span></p>'
+  +'<table><tr><th>序號</th><th>身分別</th><th>班級</th><th>領款人姓名</th><th>實領金額（元）</th><th class="left">計算說明／備註</th></tr>'
+  +c.roster.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+r.type+'</td><td>'+esc(r.class_name)+'</td><td>'+esc(r.name)+'</td><td class="money"><b>'+fmt(r.amount)+'</b></td><td class="left">'+esc(r.note)+'</td></tr>').join('')
+  +'<tr class="grand"><td colspan="4">合計</td><td class="money">'+fmt(c.total)+'</td><td class="left">導師 '+fmt(c.teacherTotal)+'＋代課 '+fmt(c.subTotal)+'</td></tr></table>';
+ h+='<h3>五、各計費月份統計與防呆檢核</h3><table><tr><th>計費月份</th><th>實際上課天</th><th>導師核發</th><th>代課核發</th><th>當月合計</th></tr>'
+  +c.monthTotals.map(x=>'<tr><td>'+x.label+'</td><td>'+x.actual+'</td><td class="money">'+fmt(x.teacher)+'</td><td class="money">'+fmt(x.sub)+'</td><td class="money"><b>'+fmt(x.total)+'</b></td></tr>').join('')
+  +'<tr class="grand"><td>合計</td><td>'+c.actualDays+'</td><td class="money">'+fmt(c.teacherTotal)+'</td><td class="money">'+fmt(c.subTotal)+'</td><td class="money">'+fmt(c.total)+'</td></tr></table>';
+ const checks=[['發放清冊總額與導師＋代課一致',sum(c.roster,x=>x.amount)===c.total],
+  ['代課月份皆屬本期且上課天數大於0',c.sLines.every(x=>x.valid)],
+  ['各月實際上課天數皆大於0',c.months.every(x=>x.actual>0)],
+  ['導師單月事假未超過當月上課天數',c.tLines.every(t=>t.leave.every((v,i)=>v<=c.months[i].actual))]];
+ h+=checks.map(x=>'<div class="'+(x[1]?'ok':'warn')+'">'+(x[1]?'✓ ':'⚠ ')+x[0]+'</div>').join('');
+ h+='<h3>六、下授預算與動支分攤提示</h3><div class="'+(shortfall?'warn':'ok')+'">'
+  +GD_YEAR+'年度「導師午餐指導費」下授 '+fmt(bd.quota)+' 元、累計動支 '+fmt(bd.spent)+' 元、剩餘 '+fmt(bd.remain)+' 元；本期應發 '+fmt(c.total)+' 元'
+  +(shortfall?'，⚠ 剩餘不足 '+fmt(shortfall)+' 元，請確認是否以午餐專戶 C008 等經費分攤支應並製作支出科目分攤表。':'，剩餘足夠支應本期。')
+  +'<br>分攤參考：91Y科目 '+fmt(split91)+' 元＋K00014市府加碼 '+fmt(splitK)+' 元＝'+fmt(c.total)+' 元'
+  +(shortfall?'；不足額 '+fmt(shortfall)+' 元另列分攤來源（例：午餐專戶 C008，須經確認）':'')+'</div>'
+  +'<div class="toolbar noprint"><button class="primary" onclick="postGuidanceToBudget()">🏛️ 登記／更新本期動支到下授預算</button>'
+  +'<button onclick="copyGuidanceSplit()">📋 複製動支分攤提示</button><span class="small">登記後下授預算頁籤的導師午餐指導費動支同步更新，不重複累加。</span></div>'
+  +MAKER_FOOT;
+ $('gdBody').innerHTML=h}
+function collectGuidanceDom(){
+ const{settings,teachers,subs}=gdState();
+ settings.unit=$('gdUnit').value.trim()||'國小部';
+ settings.monthly=+$('gdMonthly').value||0;settings.free_limit=+$('gdLimit').value||0;settings.subsidy91=+$('gd91').value||0;
+ document.querySelectorAll('[data-gdm]').forEach(inp=>{const m=settings.months[+inp.dataset.gdm],k=inp.dataset.gdk;
+  m[k]=k==='note'?inp.value:+inp.value||0});
+ document.querySelectorAll('[data-gdt]').forEach(inp=>{const t=teachers[+inp.dataset.gdt],k=inp.dataset.gdk;if(!t)return;
+  if(k==='class_name'||k==='name')t[k]=inp.value.trim();
+  else if(k==='prior')t.payload.prior=+inp.value||0;
+  else if(k.startsWith('leave'))t.payload.leave[+k.slice(5)]=+inp.value||0;
+  else if(k.startsWith('work'))t.payload.work[+k.slice(4)]=inp.value===''?null:+inp.value||0});
+ document.querySelectorAll('[data-gds]').forEach(inp=>{const s=subs[+inp.dataset.gds],k=inp.dataset.gdk;if(!s)return;
+  s.payload[k]=k==='days'?+inp.value||0:inp.value.trim()});
+ return{settings,teachers,subs}}
+async function saveGuidance(){
+ const{settings,teachers,subs}=collectGuidanceDom();
+ const rows=[{year:GD_YEAR,period:GD_PERIOD,entry_type:'settings',sort:0,payload:settings,source_key:'guidance-'+GD_YEAR+'-'+GD_PERIOD+'-settings'},
+  ...teachers.map((t,i)=>({year:GD_YEAR,period:GD_PERIOD,entry_type:'teacher',sort:i+1,class_name:t.class_name||null,name:t.name||null,payload:t.payload,
+   source_key:t.source_key||('guidance-'+GD_YEAR+'-'+GD_PERIOD+'-teacher-'+Date.now()+'-'+i)})),
+  ...subs.map((s,i)=>({year:GD_YEAR,period:GD_PERIOD,entry_type:'substitute',sort:i+1,class_name:s.payload.class_name||null,name:s.payload.sub_name||null,payload:s.payload,
+   source_key:s.source_key||('guidance-'+GD_YEAR+'-'+GD_PERIOD+'-sub-'+Date.now()+'-'+i)}))];
+ try{await upsertChunks('lunch_guidance',rows,'source_key');
+  await syncGuidanceStaff(teachers);await loadAll();tab('guidance',document.querySelector('[data-t="guidance"]'));
+  $('gdMsg').textContent='已儲存 '+new Date().toLocaleTimeString()}
+ catch(e){alert('儲存失敗：'+e.message+'（請確認已執行新版 schema.sql）')}}
+async function syncGuidanceStaff(teachers){
+ const rows=teachers.filter(t=>t.name).map((t,i)=>({school_year:YEAR,source:'roster',sort:900+i,
+  dept:t.class_name||null,name:t.name,pay_type:'補助',mode:'全週用餐',people:1,
+  mon:true,tue:true,wed:true,thu:true,fri:true,sat:false,adj_upper:0,adj_lower:0,note:'導師午餐指導費共用名冊'}))
+  .filter(r=>!STAFF.some(s=>s.name===r.name));
+ if(rows.length)await upsertChunks('lunch_staff',rows,'school_year,source,name,mode')}
+async function syncGuidanceRoster(){
+ const{teachers}=gdState(),have=new Set(teachers.map(t=>t.class_name+'|'+t.name));
+ const fromStaff=STAFF.filter(s=>s.dept&&classRows().some(c=>c.name===s.dept||s.dept.includes(c.name)))
+  .map(s=>({class_name:classRows().find(c=>c.name===s.dept||s.dept.includes(c.name)).name,name:s.name}));
+ const candidates=fromStaff.length?fromStaff:classRows().filter(c=>c.category==='國小班級').map(c=>({class_name:c.name,name:''}));
+ const add=candidates.filter(x=>!have.has(x.class_name+'|'+x.name)&&!teachers.some(t=>t.class_name===x.class_name));
+ if(!add.length){alert('導師名冊已齊全，沒有新增');return}
+ const rows=add.map((x,i)=>({year:GD_YEAR,period:GD_PERIOD,entry_type:'teacher',sort:teachers.length+i+1,
+  class_name:x.class_name,name:x.name||null,payload:{prior:0,leave:[0,0,0,0,0],work:[null,null,null,null,null]},
+  source_key:'guidance-'+GD_YEAR+'-'+GD_PERIOD+'-roster-'+x.class_name}));
+ const{error}=await sb.from('lunch_guidance').upsert(rows,{onConflict:'source_key'});
+ if(error){alert('帶入失敗：'+error.message);return}
+ await loadAll();tab('guidance',document.querySelector('[data-t="guidance"]'));
+ $('gdMsg').textContent='已帶入 '+add.length+' 班導師（姓名空白者請補填後儲存）'}
+async function addGuidanceTeacher(){
+ const{teachers}=gdState();
+ const row={year:GD_YEAR,period:GD_PERIOD,entry_type:'teacher',sort:teachers.length+1,
+  class_name:$('gdNewClass').value.trim()||null,name:$('gdNewName').value.trim()||null,
+  payload:{prior:0,leave:[0,0,0,0,0],work:[null,null,null,null,null]},
+  source_key:'guidance-'+GD_YEAR+'-'+GD_PERIOD+'-teacher-'+Date.now()};
+ const{error}=await sb.from('lunch_guidance').insert(row);
+ if(error){alert('新增失敗：'+error.message);return}
+ $('gdNewClass').value='';$('gdNewName').value='';await loadAll();tab('guidance',document.querySelector('[data-t="guidance"]'))}
+async function addGuidanceSub(){
+ const{subs}=gdState();
+ const payload={month:$('gdSubMonth').value,date_text:$('gdSubDate').value.trim(),class_name:$('gdSubClass').value.trim(),
+  orig_name:$('gdSubOrig').value.trim(),sub_name:$('gdSubName').value.trim(),days:+$('gdSubDays').value||0};
+ if(!payload.sub_name||!payload.days){alert('請填代課老師與天數');return}
+ const{error}=await sb.from('lunch_guidance').insert({year:GD_YEAR,period:GD_PERIOD,entry_type:'substitute',
+  sort:subs.length+1,class_name:payload.class_name||null,name:payload.sub_name,payload,
+  source_key:'guidance-'+GD_YEAR+'-'+GD_PERIOD+'-sub-'+Date.now()});
+ if(error){alert('新增失敗：'+error.message);return}
+ await loadAll();tab('guidance',document.querySelector('[data-t="guidance"]'))}
+async function delGuidance(id){
+ if(!confirm('刪除這筆導師指導費紀錄？'))return;
+ const{error}=await sb.from('lunch_guidance').delete().eq('id',id);
+ if(error){alert('刪除失敗：'+error.message);return}
+ await loadAll();tab('guidance',document.querySelector('[data-t="guidance"]'))}
+async function postGuidanceToBudget(){
+ const{settings,teachers,subs}=collectGuidanceDom(),c=guidanceCalc(settings,teachers,subs);
+ const row={entry_type:'spend',category:'導師午餐指導費',period:GD_YEAR+'年度',
+  date:new Date().toISOString().slice(0,10),amount:c.total,doc_no:null,
+  reason:GD_YEAR+'年'+GD_PERIOD+'月導師午餐指導費（導師'+fmt(c.teacherTotal)+'＋代課'+fmt(c.subTotal)+'）',
+  voucher:null,status:'簽核中',note:'由導師午餐指導費頁籤自動登記',source_key:'guidance-spend-'+GD_YEAR+'-'+GD_PERIOD};
+ const{error}=await sb.from('lunch_budget').upsert(row,{onConflict:'source_key'});
+ if(error){alert('登記失敗：'+error.message);return}
+ await loadAll();tab('guidance',document.querySelector('[data-t="guidance"]'));
+ $('gdMsg').textContent='已登記本期動支 '+fmt(c.total)+' 元到下授預算'}
+async function copyGuidanceSplit(){
+ const{settings,teachers,subs}=collectGuidanceDom(),c=guidanceCalc(settings,teachers,subs);
+ const split91=settings.monthly?Math.round(c.total*(+settings.subsidy91||0)/settings.monthly):0;
+ const bd=budgetSummary(BUDGET,GD_YEAR+'年度',BD_SEM).find(x=>x.category==='導師午餐指導費')||{remain:0};
+ const shortfall=Math.max(0,c.total-bd.remain);
+ const txt=GD_YEAR+'年'+GD_PERIOD+'月導師午餐指導費動支分攤提示\n應發總額：'+fmt(c.total)+' 元（導師 '+fmt(c.teacherTotal)+'＋代課 '+fmt(c.subTotal)+'）\n'
+  +'91Y科目：'+fmt(split91)+' 元\nK00014市府加碼：'+fmt(c.total-split91)+' 元\n'
+  +'下授預算剩餘：'+fmt(bd.remain)+' 元'+(shortfall?'\n不足額：'+fmt(shortfall)+' 元，請確認以午餐專戶 C008 等經費分攤並製作支出科目分攤表':'');
+ try{await navigator.clipboard.writeText(txt);$('gdMsg').textContent='分攤提示已複製'}catch(e){prompt('複製分攤提示',txt)}}
+function parseGuidanceWorkbook(wb){
+ const findSheet=key=>wb.SheetNames.find(n=>n.includes(key));
+ const pRows=sheetRows(wb,findSheet('參數')),tRows=sheetRows(wb,findSheet('導師名冊')),
+  sRows=sheetRows(wb,findSheet('代課')),dRows=sheetRows(wb,findSheet('統計看板'));
+ const year=num((pRows[5]||[])[2])||GD_YEAR;
+ const period=String((pRows[6]||[])[2]||'').includes('1-6')?'1-6':'8-12';
+ const labels=GD_MONTHS[period];
+ const settings={unit:String((pRows[7]||[])[2]||'國小部'),monthly:num((pRows[8]||[])[2])||300,
+  free_limit:num((pRows[9]||[])[2]),subsidy91:num((pRows[12]||[])[2]),
+  months:labels.map((label,i)=>{const r=pRows[17+i]||[];
+   return{label,planned:num(r[3]),typhoon:num(r[4]),other:num(r[5]),note:String(r[9]||'')}})};
+ const teachers=[];
+ for(let i=4;i<tRows.length;i++){const r=tRows[i]||[],cls=String(r[1]||'').trim(),name=String(r[2]||'').trim();
+  if(!cls&&!name)continue;if(cls.includes('合計'))break;
+  teachers.push({class_name:cls,name,payload:{prior:num(r[3]),
+   leave:labels.map((_,j)=>num(r[4+j])),
+   work:labels.map((_,j)=>r[9+j]===''||r[9+j]==null?null:num(r[9+j]))}})}
+ const subs=[];
+ for(let i=4;i<sRows.length;i++){const r=sRows[i]||[],month=String(r[1]||'').trim(),name=String(r[5]||'').trim();
+  if(!month&&!name)continue;if(String(r[0]||'').includes('合計'))break;
+  subs.push({payload:{month,date_text:toISODate(r[2])||String(r[2]||''),class_name:String(r[3]||'').trim(),
+   orig_name:String(r[4]||'').trim(),sub_name:name,days:num(r[6])}})}
+ const calc=guidanceCalc(settings,teachers,subs,period);
+ const origTotal=num((dRows[4]||[])[1]),origTeacher=num((dRows[4]||[])[5]),origSub=num((dRows[4]||[])[7]);
+ return{year,period,settings,teachers,subs,calc,origTotal,origTeacher,origSub}}
+async function previewGuidanceImport(){
+ const f=$('gdImpFile').files[0];if(!f){alert('請先選導師午餐指導費 Excel 檔');return}
+ const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+ pendingGuidanceImport=parseGuidanceWorkbook(wb);
+ const x=pendingGuidanceImport,c=x.calc;
+ $('gdImpInfo').textContent='預覽核對：'+x.year+'年 '+x.period+'月（'+x.settings.unit+'）\n'
+  +'計費月：'+c.monthTotals.map(m=>m.label+' 實際'+m.actual+'天').join('、')+'，合計 '+c.actualDays+' 天\n'
+  +'導師 '+x.teachers.length+' 人，導師小計 '+fmt(c.teacherTotal)+' 元'+(x.origTeacher?'（原檔 '+fmt(x.origTeacher)+'）':'')+'\n'
+  +'代課 '+x.subs.length+' 筆／'+c.subAgg.length+' 人，代課小計 '+fmt(c.subTotal)+' 元'+(x.origSub?'（原檔 '+fmt(x.origSub)+'）':'')+'\n'
+  +'本期總額 '+fmt(c.total)+' 元'+(x.origTotal?'（原檔 '+fmt(x.origTotal)+'，'+(c.total===x.origTotal?'✓ 一致':'⚠ 不一致')+'）':'')+'\n'
+  +'確認匯入將覆蓋系統內 '+x.year+'年 '+x.period+'月既有指導費資料，並把缺漏導師同步進教職員名冊。';
+ $('gdImpBtn').disabled=false}
+async function doGuidanceImport(){
+ if(!pendingGuidanceImport)return;const x=pendingGuidanceImport;
+ if(!confirm('確認匯入並覆蓋 '+x.year+'年 '+x.period+'月導師指導費資料？'))return;
+ const del=await sb.from('lunch_guidance').delete().eq('year',x.year).eq('period',x.period);
+ if(del.error){alert('匯入失敗：'+del.error.message+'（請確認已執行新版 schema.sql）');return}
+ const rows=[{year:x.year,period:x.period,entry_type:'settings',sort:0,payload:x.settings,
+   source_key:'guidance-'+x.year+'-'+x.period+'-settings'},
+  ...x.teachers.map((t,i)=>({year:x.year,period:x.period,entry_type:'teacher',sort:i+1,class_name:t.class_name||null,name:t.name||null,
+   payload:t.payload,source_key:'guidance-'+x.year+'-'+x.period+'-teacher-'+(i+1)})),
+  ...x.subs.map((s,i)=>({year:x.year,period:x.period,entry_type:'substitute',sort:i+1,class_name:s.payload.class_name||null,
+   name:s.payload.sub_name||null,payload:s.payload,source_key:'guidance-'+x.year+'-'+x.period+'-sub-'+(i+1)}))];
+ try{await upsertChunks('lunch_guidance',rows,'source_key');await syncGuidanceStaff(x.teachers);
+  GD_YEAR=x.year;GD_PERIOD=x.period;pendingGuidanceImport=null;$('gdImpBtn').disabled=true;
+  await loadAll();tab('guidance',document.querySelector('[data-t="guidance"]'));
+  $('gdMsg').textContent='匯入完成，本期總額 '+fmt(x.calc.total)+' 元'}
+ catch(e){alert('匯入失敗：'+e.message)}}
+async function exportGuidanceExcel(){
+ const{settings,teachers,subs}=collectGuidanceDom(),c=guidanceCalc(settings,teachers,subs),labels=GD_MONTHS[GD_PERIOD];
+ const title=GD_YEAR+'年'+settings.unit+'導師'+GD_PERIOD+'月午餐指導費發放清冊（合計：'+fmt(c.total)+'元）';
+ const roster=[[title],['核發標準：每月 '+settings.monthly+' 元｜事假（含家庭照顧假）'+settings.free_limit+' 天以內全額，逾 '+settings.free_limit+' 天起按日扣發｜代課依實際指導天數核發'],[],
+  ['序號','身分別','班級','領款人姓名','實領金額（元）','計算說明／備註'],
+  ...c.roster.map((r,i)=>[i+1,r.type,r.class_name,r.name,r.amount,r.note]),
+  ['','合計','','',c.total,'導師 '+fmt(c.teacherTotal)+'＋代課 '+fmt(c.subTotal)],[],['製表人：']];
+ const detail=[['導師名冊與請假輸入'],['班級','導師姓名','前期累計',...labels.map(x=>x+'事假含家照'),...labels.map(x=>x+'在職天數'),'累計事假','實領總額','計算說明'],
+  ...c.tLines.map(t=>[t.class_name,t.name,+t.payload.prior||0,...t.leave,...t.work.map(v=>v==null?'':v),t.cumLeave,t.total,t.note])];
+ const subDetail=[['代課指導紀錄'],['計費月份','代課日期說明','被代班級','被代導師','代課老師','指導天數','當月上課天','應發代課費','計算式'],
+  ...c.sLines.map(s=>[s.payload.month,s.payload.date_text,s.payload.class_name,s.payload.orig_name,s.payload.sub_name,+s.payload.days||0,s.actual,s.amount,s.calc])];
+ const stats=[['統計看板'],['計費月份','實際上課天','導師核發','代課核發','當月合計'],
+  ...c.monthTotals.map(x=>[x.label,x.actual,x.teacher,x.sub,x.total]),['合計',c.actualDays,c.teacherTotal,c.subTotal,c.total]];
+ if(typeof ExcelJS==='undefined'){downloadAOA(roster,'正式發放清冊','海湖導師午餐指導費-'+GD_YEAR+'年'+GD_PERIOD+'月.xlsx',[8,14,16,18,16,60]);return}
+ const wb=new ExcelJS.Workbook();
+ [[roster,'正式發放清冊',[8,14,16,18,16,60]],[detail,'導師名冊與請假',[16,16,12,...labels.map(()=>14),...labels.map(()=>14),12,14,60]],
+  [subDetail,'代課指導紀錄',[14,18,16,16,16,12,14,14,60]],[stats,'統計看板',[16,16,16,16,16]]]
+ .forEach(([aoa,name,widths])=>{const ws=wb.addWorksheet(name);ws.addRows(aoa);
+  widths.forEach((w,i)=>ws.getColumn(i+1).width=w);ws.getRow(1).font={bold:true,size:14};
+  ws.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+ try{const buf=await(await fetch('stamp.png')).arrayBuffer();
+  const img=wb.addImage({buffer:buf,extension:'png'});
+  wb.getWorksheet('正式發放清冊').addImage(img,{tl:{col:1.2,row:roster.length-1},ext:{width:204,height:60}})}catch(e){}
+ const out=await wb.xlsx.writeBuffer();
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],
+  {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+ a.download='海湖導師午餐指導費-'+GD_YEAR+'年'+GD_PERIOD+'月.xlsx';a.click();URL.revokeObjectURL(a.href)}
 function renderA3(){
  const t=totals(),cls=classRows();
  const portion=+$('officePortion').value||0,g6=+$('g6svc').value||0;
@@ -1778,14 +2102,82 @@ function brCopyMsg(type){const data=brRows();
  else{m=`您好，${d} 戶外教育用餐通知：\n換麵包共 ${bread} 個，明細如下：\n`+join.map(c=>`${c.name}：換麵包 ${c.bread??(c.s+c.t)} 個`).join('\n')+(staff?`\n隨行人員：${staff} 人，換麵包 ${staff} 個`:'')+'\n謝謝。';}
  const ta=$('brMsg2');ta.value=m;ta.select();navigator.clipboard?.writeText(m);}
 let brEvents=[];try{brEvents=JSON.parse(localStorage.getItem('haihu-lunch-events')||'[]')}catch(e){}
-function brAddEvent(){const d=$('brEvDate').value,n=$('brEvName').value||'換麵包';if(!d)return alert('請選日期');
- brEvents.push({d,n});brEvents.sort((a,b)=>a.d.localeCompare(b.d));
- try{localStorage.setItem('haihu-lunch-events',JSON.stringify(brEvents))}catch(e){}brRenderEvents();}
-function brDelEvent(i){brEvents.splice(i,1);try{localStorage.setItem('haihu-lunch-events',JSON.stringify(brEvents))}catch(e){}brRenderEvents()}
+let brImpPending=[];
+function brSaveEvents(){brEvents.sort((a,b)=>a.d.localeCompare(b.d));try{localStorage.setItem('haihu-lunch-events',JSON.stringify(brEvents))}catch(e){}}
+function brAddEvent(){const d=$('brEvDate').value,n=$('brEvName').value.trim()||'換麵包',c=$('brEvClass').value.trim();
+ if(!d)return alert('請選日期');
+ if(brEvents.some(e=>e.d===d&&e.n===n&&(e.c||'')===c))return alert('這筆活動已存在');
+ brEvents.push({d,n,c});brSaveEvents();$('brEvName').value='';$('brEvClass').value='';brRenderEvents();}
+function brDelEvent(i){brEvents.splice(i,1);brSaveEvents();brRenderEvents()}
+function brParseDate(v){
+ if(v==null||v==='')return null;
+ if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
+ if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);return d?d.y+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0'):null}
+ const t=String(v).trim().replace(/[年月]/g,'/').replace(/日/g,'');
+ let m=t.match(/^(\d{3,4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+ if(m){let y=+m[1];if(y<1000)y+=1911;const d=new Date(y,+m[2]-1,+m[3]);
+  return d.getFullYear()===y&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3]?y+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[3]).padStart(2,'0'):null}
+ m=t.match(/^(\d{1,2})[\/\-.](\d{1,2})$/);
+ if(m){const now=new Date();let y=now.getFullYear();const d=new Date(y,+m[1]-1,+m[2]);
+  if(d<new Date(now.getFullYear(),now.getMonth(),now.getDate()-60))y++;
+  return y+'-'+String(+m[1]).padStart(2,'0')+'-'+String(+m[2]).padStart(2,'0')}
+ return null}
+function brRowsToEvents(rows){
+ const clean=rows.map(r=>(Array.isArray(r)?r:[r]).map(v=>v==null?'':(v instanceof Date||typeof v==='number'?v:String(v).trim())));
+ let di=0,ni=1,ci=2,start=0;
+ const hi=clean.findIndex(r=>r.some(v=>/日期/.test(String(v)))&&r.some(v=>/活動|名稱|事項/.test(String(v))));
+ if(hi>=0){const h=clean[hi].map(v=>String(v));
+  di=h.findIndex(v=>/日期/.test(v));ni=h.findIndex(v=>/活動|名稱|事項/.test(v));ci=h.findIndex(v=>/班級|參加|對象/.test(v));
+  if(ci<0)ci=2;start=hi+1}
+ const out=[],bad=[];
+ for(let i=start;i<clean.length;i++){const r=clean[i];
+  if(r.every(v=>v===''))continue;
+  let d=brParseDate(r[di]);
+  if(!d){const j=r.findIndex(v=>brParseDate(v));if(j>=0)d=brParseDate(r[j])}
+  if(!d){bad.push(r.map(v=>String(v)).join(' '));continue}
+  const rest=r.filter((v,j)=>j!==di&&brParseDate(v)!==d||j===ni||j===ci);
+  const n=String(r[ni]??'').trim()||'換麵包';
+  const c=ci>=0?String(r[ci]??'').trim():'';
+  out.push({d,n,c})}
+ return{out,bad}}
+function brPreviewEvents(rows,src){
+ const{out,bad}=brRowsToEvents(rows);
+ const seen=new Set(brEvents.map(e=>e.d+'|'+e.n+'|'+(e.c||'')));
+ brImpPending=[];let dup=0;
+ for(const e of out){const k=e.d+'|'+e.n+'|'+(e.c||'');
+  if(seen.has(k)){dup++;continue}seen.add(k);brImpPending.push(e)}
+ brImpPending.sort((a,b)=>a.d.localeCompare(b.d));
+ $('brImpBtn').disabled=!brImpPending.length;
+ $('brImpInfo').textContent=src+'預覽：可匯入 '+brImpPending.length+' 筆'+(dup?'，重複略過 '+dup+' 筆':'')+(bad.length?'，無法辨識 '+bad.length+' 列':'')
+  +(brImpPending.length?'\n'+brImpPending.map(e=>e.d+'　'+e.n+(e.c?'　'+e.c:'')).join('\n'):'')
+  +(bad.length?'\n⚠️ 無法辨識：\n'+bad.join('\n'):'');
+ $('brImpMsg').textContent=brImpPending.length?'核對無誤後按「確認匯入」':''}
+async function brPreviewImportFile(input){const f=input.files[0];if(!f)return;
+ try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+  let rows=[];for(const name of wb.SheetNames){rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:'',raw:true}))}
+  brPreviewEvents(rows,'檔案「'+f.name+'」')}
+ catch(e){$('brImpInfo').textContent='❌ 讀檔失敗：'+e.message}
+ input.value=''}
+function brPreviewImportText(){const t=$('brImpText').value.trim();if(!t)return alert('請先貼上活動資料');
+ const rows=t.split(/\r?\n/).map(line=>line.split(/\t|,/).map(v=>v.trim()));
+ brPreviewEvents(rows,'貼上內容')}
+function brDoImportEvents(){if(!brImpPending.length)return;
+ brEvents=brEvents.concat(brImpPending);brSaveEvents();
+ $('brImpMsg').textContent='✅ 已匯入 '+brImpPending.length+' 筆活動提醒';
+ brImpPending=[];$('brImpBtn').disabled=true;$('brImpInfo').textContent='';$('brImpText').value='';
+ brRenderEvents()}
+function brDownloadEventTemplate(){
+ const ws=XLSX.utils.aoa_to_sheet([['日期','活動名稱','參加班級'],['115/1/5','戶外教育','三年甲班、三年乙班'],['2026/1/12','大型活動','全校']]);
+ ws['!cols']=[{wch:14},{wch:24},{wch:36}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'活動日期');
+ XLSX.writeFile(wb,'海湖換麵包活動匯入範本.xlsx')}
 function brRenderEvents(){const today=new Date();today.setHours(0,0,0,0);
- $('brEvents').innerHTML=brEvents.map((e,i)=>{const days=Math.round((new Date(e.d)-today)/86400000);return `<p>${e.d} ${esc(e.n)}（${days<0?'已過':days===0?'就是今天！':'還有 '+days+' 天'}） <button onclick="brDelEvent(${i})">刪</button></p>`}).join('')||'<p>尚無活動提醒</p>';
- const soon=brEvents.filter(e=>{const days=Math.round((new Date(e.d)-today)/86400000);return days>=0&&days<=7});
- $('brBanner').innerHTML=soon.length?`<p style="background:#ffe0b2;padding:10px;border-radius:8px;font-weight:bold">🔔 提醒：${soon.map(e=>e.d+' '+esc(e.n)).join('、')}，記得通知廠商換麵包！</p>`:'';}
+ const daysOf=e=>Math.round((new Date(e.d+'T00:00:00')-today)/86400000);
+ $('brEvents').innerHTML=brEvents.map((e,i)=>{const days=daysOf(e);return `<p>${e.d} ${esc(e.n)}${e.c?'（'+esc(e.c)+'）':''}（${days<0?'已過':days===0?'就是今天！':'還有 '+days+' 天'}） <button onclick="brDelEvent(${i})">刪</button></p>`}).join('')||'<p>尚無活動提醒</p>';
+ const soon=brEvents.filter(e=>{const days=daysOf(e);return days>=0&&days<=7});
+ const html=soon.length?`<p style="background:#ffe0b2;padding:10px;border-radius:8px;font-weight:bold">🔔 換麵包提醒（一週內）：${soon.map(e=>e.d+' '+esc(e.n)+(e.c?'（'+esc(e.c)+'）':'')+'（'+(daysOf(e)===0?'今天':'還有 '+daysOf(e)+' 天')+'）').join('、')}，記得通知國琳團膳／有機蔬菜商換麵包！</p>`:'';
+ $('brBanner').innerHTML=html;
+ const g=$('brGlobalBanner');if(g)g.innerHTML=html}
 $('brDate').value=new Date().toLocaleDateString('en-CA');
 brRenderEvents();
 init();
