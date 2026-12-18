@@ -2395,43 +2395,80 @@ function mnParseDate(v){
 }
 function mnYearSem(monday){const[y,m]=monday.split('-').map(Number);
  return{year:m>=8?y-1911:y-1912,semester:(m>=8||m===1)?'upper':'lower'}}
+function mnMondayOf(iso){if(!iso)return'';const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return mnIso(d)}
+function mnParseWeeklySheet(cur,sheetName){
+ if(!cur||cur.length<27)return null;
+ const titleRows=cur.slice(0,4).map(r=>(r||[]).join(' ')).join(' ');
+ let week=mnWeekFromText(sheetName)||mnWeekFromText(titleRows);
+ let monday='';
+ // 原格式日期在第3列 B/F/J/N/R；也掃前4列找最早日期，容許每週一張表版面微移
+ const dates=[];
+ for(let r=0;r<Math.min(4,cur.length);r++)for(let c=0;c<(cur[r]||[]).length;c++){
+  const d=mnParseDate(cur[r][c]);if(d)dates.push(d)}
+ if(dates.length)monday=mnMondayOf(dates.sort()[0]);
+ if(!monday)return null;
+ const days=[0,1,2,3,4].map(i=>{const c=1+i*4;const ing=[];
+  const blocks=[['主食',5,9],['主菜',10,15],['副菜',16,21],['青菜',22,25],['湯品',26,31]];
+  blocks.forEach(([cat,a,b])=>{for(let r=a;r<=b;r++){const dish=String(cur[r]?.[c]||'').trim(),ingr=String(cur[r]?.[c+1]||'').trim();
+    if(dish||ingr)ing.push([cat,dish,ingr,String(cur[r]?.[c+2]||''),String(cur[r]?.[c+3]||'')])}});
+  return{date:mnAddDays(monday,i),people:String(cur[3]?.[c+1]||''),
+   staple:String(cur[5]?.[c]||''),main:String(cur[10]?.[c]||''),side:String(cur[16]?.[c]||''),
+   green:String(cur[22]?.[c]||''),soup:String(cur[26]?.[c]||''),fruit:String(cur[32]?.[c]||''),
+   nutrition:String(cur[34]?.[c]||''),ingredients:ing,temps:{},monitor:'',school:'',note:'',checks:''}});
+ if(!days.some(d=>d.main||d.side||d.green||d.soup))return null;
+ return{week,monday,title:String(cur[0]?.[0]||sheetName||''),days,sheetName};
+}
 async function previewMenuImport(){
  const f=$('mnImpFile').files[0];if(!f){alert('請先選菜單 Excel 檔');return}
  try{
   const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
-  const dbName=wb.SheetNames.find(n=>n.includes('每週溫度總資料庫'))||wb.SheetNames[1];
-  const db=XLSX.utils.sheet_to_json(wb.Sheets[dbName],{header:1,defval:''});
-  const menuName=wb.SheetNames.find(n=>n.includes('貼上當週菜單'))||wb.SheetNames[0];
-  const cur=XLSX.utils.sheet_to_json(wb.Sheets[menuName],{header:1,defval:''});
-  const curMonday=mnParseDate(cur[2]?.[1]);
-  const curDays=[0,1,2,3,4].map(i=>{const c=1+i*4;const ing=[];
-   const blocks=[['主食',5,9],['主菜',10,15],['副菜',16,21],['青菜',22,25],['湯品',26,31]];
-   blocks.forEach(([cat,a,b])=>{for(let r=a;r<=b;r++){const dish=String(cur[r]?.[c]||'').trim(),ingr=String(cur[r]?.[c+1]||'').trim();
-     if(dish||ingr)ing.push([cat,dish,ingr,String(cur[r]?.[c+2]||''),String(cur[r]?.[c+3]||'')])}});
-   return{date:curMonday?mnAddDays(curMonday,i):'',people:String(cur[3]?.[c+1]||''),
-    staple:String(cur[5]?.[c]||''),main:String(cur[10]?.[c]||''),side:String(cur[16]?.[c]||''),
-    green:String(cur[22]?.[c]||''),soup:String(cur[26]?.[c]||''),fruit:String(cur[32]?.[c]||''),
-    nutrition:String(cur[34]?.[c]||''),ingredients:ing,temps:{},monitor:'',school:'',note:'',checks:''}});
+  const sheetRows=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''});
+  const dbName=wb.SheetNames.find(n=>n.includes('每週溫度總資料庫'));
+  const db=dbName?sheetRows(dbName):[];
   const rows=[];
   db.slice(3).forEach(r=>{
    const label=String(r[0]||''),wm=label.match(/第\s*(\d+)\s*週/);if(!wm)return;
-   const monday=mnParseDate(r[1]);if(!monday)return;
+   const monday=mnMondayOf(mnParseDate(r[1]));if(!monday)return;
    const{year,semester}=mnYearSem(monday);
-   let days=[0,1,2,3,4].map(i=>({date:mnAddDays(monday,i),people:'',staple:'',
+   const days=[0,1,2,3,4].map(i=>({date:mnAddDays(monday,i),people:'',staple:'',
      main:String(r[2+i*4]||''),side:String(r[3+i*4]||''),green:String(r[4+i*4]||''),soup:String(r[5+i*4]||''),
      fruit:'',nutrition:'',ingredients:[],temps:{},monitor:'',school:'',note:'',checks:''}));
-   if(monday===curMonday)days=curDays;
    rows.push({school_year:year,semester,week_no:+wm[1],monday,
-    payload:{monday,vendor:'國琳有限公司',title:monday===curMonday?String(cur[0]?.[0]||''):'',days},
+    payload:{monday,vendor:'國琳有限公司',title:'',days},
     source_key:'menu-'+year+'-'+semester+'-'+(+wm[1])});
   });
-  if(!rows.length&&curMonday){const{year,semester}=mnYearSem(curMonday);
-   rows.push({school_year:year,semester,week_no:MN_WEEK,monday:curMonday,
-    payload:{monday:curMonday,vendor:'國琳有限公司',title:String(cur[0]?.[0]||''),days:curDays},
-    source_key:'menu-'+year+'-'+semester+'-'+MN_WEEK})}
-  // 同檔去重（同週保留最後一列）＋匯入空白不覆蓋既有溫度/人數/食材
+  // 每週一張詳細表（含「01_貼上當週菜單」當週表）：全部掃描。
+  // 原檔總資料庫只歸檔到第16週時，第17週只在當週詳細表，舊版因此漏匯第17週。
+  const skip=/每週溫度總資料庫|食物中心溫度表|廚房工作日誌|Word合併列印|學期供餐統計|使用說明/;
+  const detailed=[];
+  wb.SheetNames.filter(n=>!skip.test(n)).forEach(n=>{
+   const parsed=mnParseWeeklySheet(sheetRows(n),n);if(parsed)detailed.push(parsed)});
+  detailed.forEach(cur=>{
+   const{year,semester}=mnYearSem(cur.monday);
+   let week=cur.week;
+   if(!(week>=1&&week<=22)){
+    const sameDate=rows.find(r=>r.school_year===year&&r.semester===semester&&r.monday===cur.monday);
+    if(sameDate)week=sameDate.week_no;
+    else{
+     const prior=rows.filter(r=>r.school_year===year&&r.semester===semester&&r.monday<cur.monday)
+       .sort((a,b)=>a.monday.localeCompare(b.monday)).pop();
+     const diff=prior?Math.round((new Date(cur.monday)-new Date(prior.monday))/604800000):0;
+     week=prior&&diff>=1&&diff<=22?prior.week_no+diff:MN_WEEK;
+    }
+   }
+   if(!(week>=1&&week<=22))return;
+   const base=rows.find(r=>r.school_year===year&&r.semester===semester&&r.week_no===week);
+   const days=cur.days.map((d,i)=>{const b=base?.payload?.days?.[i]||{};
+    ['people','staple','main','side','green','soup','fruit','nutrition'].forEach(k=>{if(!String(d[k]||'').trim()&&b[k])d[k]=b[k]});
+    if(!(d.ingredients||[]).length&&b.ingredients?.length)d.ingredients=b.ingredients;return d});
+   rows.push({school_year:year,semester,week_no:week,monday:cur.monday,
+    payload:{monday:cur.monday,vendor:'國琳有限公司',title:cur.title,days},
+    source_key:'menu-'+year+'-'+semester+'-'+week});
+  });
+  // 同檔去重（同週詳細表在後、保留詳細表）＋匯入空白不覆蓋既有溫度/人數/食材
   const seen={},dup=[];rows.forEach(r=>{if(seen[r.source_key])dup.push(r.week_no);seen[r.source_key]=r});
-  const dedup=Object.values(seen);let nNew=0,nOver=0,nSame=0;const conflicts=[];
+  const dedup=Object.values(seen).sort((a,b)=>a.school_year-b.school_year||a.semester.localeCompare(b.semester)||a.week_no-b.week_no);
+  let nNew=0,nOver=0,nSame=0;const conflicts=[];
   dedup.forEach(r=>{const ex=MENU.find(x=>x.source_key===r.source_key);
    const sameDate=MENU.find(x=>x.monday===r.monday&&x.source_key!==r.source_key);
    if(sameDate)conflicts.push('第'+r.week_no+'週日期與既有第'+sameDate.week_no+'週相同');
@@ -2445,8 +2482,9 @@ async function previewMenuImport(){
    if(JSON.stringify(mnDaysOf(ex).map(d=>[d.main,d.side,d.green,d.soup]))===JSON.stringify(r.payload.days.map(d=>[d.main,d.side,d.green,d.soup])))nSame++;else nOver++});
   pendingMenuImport=dedup;
   const st=mnStatsOf(dedup.map(r=>({payload:r.payload,monday:r.monday})));
+  const weekList=dedup.map(r=>'第'+r.week_no+'週').join('、');
   $('mnImpInfo').textContent=dedup.length?
-   `預覽核對：${dedup[0].school_year}學年度${dedup[0].semester==='upper'?'上':'下'}學期 ${st.weeks} 週，累計供餐 ${st.days} 天、${st.dishes} 道，假日 ${st.holidays} 天。新增 ${nNew} 週、覆蓋更新 ${nOver} 週、內容相同 ${nSame} 週${dup.length?'，同檔重複週次已去重：第'+dup.join('、')+'週':''}${conflicts.length?'。⚠ '+conflicts.join('；'):''}。匯入空白欄位不覆蓋既有溫度／監測者／人數／食材。`
+   `預覽核對：${dedup[0].school_year}學年度${dedup[0].semester==='upper'?'上':'下'}學期 ${st.weeks} 週（${weekList}），累計供餐 ${st.days} 天、${st.dishes} 道，假日 ${st.holidays} 天。新增 ${nNew} 週、覆蓋更新 ${nOver} 週、內容相同 ${nSame} 週。匯入空白欄位不覆蓋既有溫度／監測者／人數／食材。${conflicts.length?'⚠ '+conflicts.join('；'):''}`
    :'預覽核對：此檔尚無已存檔週次（空白母版），沒有可匯入資料。';
   $('mnImpBtn').disabled=!dedup.length;
  }catch(e){$('mnImpInfo').textContent='讀檔失敗：'+e.message}
