@@ -295,8 +295,8 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 </section>
 <section id="t-menu" class="hide"><div class="card" id="mnMainCard">
 <h3>菜單與食物中心溫度（貼上當週菜單／每週總資料庫／雙面溫度表／廚房工作日誌）</h3>
-<div class="toolbar noprint">學年度 <input id="mnYear" class="num" onchange="MN_YEAR=+$('mnYear').value||MN_YEAR;renderMenu()"> 學期 <select id="mnSem" onchange="MN_SEM=this.value;renderMenu()"><option value="upper">上學期</option><option value="lower">下學期</option></select>
-週別 <select id="mnWeek" onchange="MN_WEEK=+$('mnWeek').value;renderMenu()"></select>
+<div class="toolbar noprint">學年度 <input id="mnYear" class="num" onchange="MN_YEAR=+$('mnYear').value||MN_YEAR;MN_TOUCHED=false;renderMenu()"> 學期 <select id="mnSem" onchange="MN_SEM=this.value;MN_TOUCHED=false;renderMenu()"><option value="upper">上學期</option><option value="lower">下學期</option></select>
+週別 <select id="mnWeek" onchange="mnSelectWeek(+this.value)"></select>
 週一日期 <input type="date" id="mnMonday"> 抬頭廠商 <input id="mnVendor" value="國琳有限公司" style="width:130px">
 <button onclick="mnNewWeek()">➕ 新增下一週</button><button class="primary" onclick="saveMenuWeek()">💾 一鍵歸檔本週菜單</button><button onclick="mnResetSemester()">🆕 新學期清空</button>
 <button onclick="exportMenuExcel()">⬇️ 下載菜單溫度 Excel</button><span id="mnMsg"></span></div>
@@ -408,7 +408,7 @@ const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_
 let BASE=[],STAFF=[],FIXED=[],DAILY=[],MONTHLY=[],FUEL_EXP=[],OVERTIME=[],BUDGET=[],GUIDANCE=[],MENU=[],ABNORMAL=[],SETTINGS={},YEAR=115,pendingImport=null,pendingBudgetImport=null,pendingGuidanceImport=null,pendingMenuImport=null,schemaMissing=false,otMissing=false,bdMissing=false,gdMissing=false,mnMissing=false,abMissing=false;
 let OT_YEAR=new Date().getFullYear()-1911; // 加班費依民國年度（市府每年底核定）
 let AB_YEAR=new Date().getFullYear()-1911-(new Date().getMonth()+1<8?1:0),AB_SEM=(new Date().getMonth()+1>=8||new Date().getMonth()+1===1)?'upper':'lower',AB_EDIT=null,AB_PHOTOS=[];
-let MN_YEAR=new Date().getFullYear()-1911-(new Date().getMonth()+1<8?1:0),MN_SEM=(new Date().getMonth()+1>=8||new Date().getMonth()+1===1)?'upper':'lower',MN_WEEK=1;
+let MN_YEAR=new Date().getFullYear()-1911-(new Date().getMonth()+1<8?1:0),MN_SEM=(new Date().getMonth()+1>=8||new Date().getMonth()+1===1)?'upper':'lower',MN_WEEK=1,MN_TOUCHED=false;
 let GD_YEAR=new Date().getFullYear()-1911,GD_PERIOD=(new Date().getMonth()+1>=8?'8-12':'1-6'); // 導師指導費萬年期別
 let BD_YEAR=(new Date().getFullYear()-1911)+'年度',BD_SEM=(new Date().getFullYear()-1911)+'-1學期'; // 下授預算檢視期別
 let COMPANY_FUEL_ENABLED=false; // 公司供餐基燃費撥付：預設隱藏，有需要再打開
@@ -468,7 +468,7 @@ async function loadAll(){
  DAILY=(dy.data||[]).map(r=>({...r,date:String(r.date).slice(0,10)}));
  otMissing=!!ot.error;OVERTIME=(ot.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  bdMissing=!!bd.error;BUDGET=(bd.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
- gdMissing=!!gd.error;GUIDANCE=gd.data||[];mnMissing=!!mn.error;MENU=(mn.data||[]).map(r=>({...r,monday:r.monday?String(r.monday).slice(0,10):null}));abMissing=!!ab.error;ABNORMAL=(ab.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
+ gdMissing=!!gd.error;GUIDANCE=gd.data||[];mnMissing=!!mn.error;MENU=(mn.data||[]).map(r=>({...r,school_year:+r.school_year,week_no:+r.week_no,monday:r.monday?String(r.monday).slice(0,10):null}));abMissing=!!ab.error;ABNORMAL=(ab.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  MONTHLY=mo.data||[];FUEL_EXP=(fe.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  renderAll();
 }
@@ -2259,6 +2259,7 @@ function mnAddDays(iso,n){const d=new Date(iso+'T00:00:00');d.setDate(d.getDate(
 function mnRoc(iso){if(!iso)return'';const[y,m,d]=iso.split('-').map(Number);return (y-1911)+'/'+m+'/'+d}
 function mnWeeks(){return MENU.filter(r=>r.school_year===MN_YEAR&&r.semester===MN_SEM).sort((a,b)=>a.week_no-b.week_no)}
 function mnCurrent(){return mnWeeks().find(r=>r.week_no===MN_WEEK)||null}
+function mnSelectWeek(w){MN_WEEK=w;MN_TOUCHED=true;renderMenu()}
 function mnBlankDay(monday,i){return{date:monday?mnAddDays(monday,i):'',people:'',staple:'',main:'',side:'',green:'',soup:'',fruit:'',nutrition:'',ingredients:[],temps:{},monitor:'',school:'',note:'',checks:''}}
 function mnDaysOf(row){const p=row?.payload||{};const monday=row?.monday||p.monday||'';
  return [0,1,2,3,4].map(i=>({...mnBlankDay(monday,i),...((p.days||[])[i]||{}),date:((p.days||[])[i]?.date)||(monday?mnAddDays(monday,i):'')}))}
@@ -2287,7 +2288,7 @@ function mnValidateTemps(){let days;try{days=collectMenuDom().days}catch(e){retu
  const iss=mnTempIssues(days),w=$('mnTempWarn');
  if(w)w.innerHTML=iss.length?'<div class="warn">⚠ 溫度異常提醒（'+iss.length+'項）：'+iss.map(esc).join('；')+'</div>':'<p class="small">✅ 溫度檢核通過（主菜85℃、副菜／青菜／湯品75℃以上）</p>';
  return iss}
-function mnNewWeek(){const rows=mnWeeks(),last=rows[rows.length-1];
+function mnNewWeek(){MN_TOUCHED=true;const rows=mnWeeks(),last=rows[rows.length-1];
  MN_WEEK=Math.min(22,(last?last.week_no:MN_WEEK)+ (last&&last.week_no>=MN_WEEK?1:0)||MN_WEEK+1);
  if(last&&MN_WEEK<=last.week_no)MN_WEEK=Math.min(22,last.week_no+1);
  renderMenu();if(last?.monday)$('mnMonday').value=mnAddDays(last.monday,7*(MN_WEEK-last.week_no));
@@ -2302,7 +2303,7 @@ function mnPrint(kind){const iss=mnValidateTemps();
  document.body.classList.add('mn-print-'+kind);window.print();
  setTimeout(()=>{document.body.classList.remove('mn-print-'+kind);renderMenuPrint()},500)}
 function mnPasteParse(){const t=$('mnPaste').value;if(!t.trim()){alert('請先貼上菜單');return}
- const wk=mnWeekFromText(t);if(wk>=1&&wk<=22)MN_WEEK=wk;
+ const wk=mnWeekFromText(t);if(wk>=1&&wk<=22){MN_WEEK=wk;MN_TOUCHED=true}
  const dm=t.match(/(\d{2,4})[\/-](\d{1,2})[\/-](\d{1,2})/);
  let monday='';if(dm){let y=+dm[1];if(y<1911)y+=1911;const d=new Date(y,+dm[2]-1,+dm[3]);
   d.setDate(d.getDate()-((d.getDay()+6)%7));monday=mnIso(d);const ys=mnYearSem(monday);MN_YEAR=ys.year;MN_SEM=ys.semester}
@@ -2322,15 +2323,17 @@ function renderMenu(){
  if(!$('mnYear'))return;
  $('mnYear').value=MN_YEAR;$('mnSem').value=MN_SEM;
  const rows=mnWeeks();
- if(rows.length&&!rows.some(r=>r.week_no===MN_WEEK))MN_WEEK=rows[rows.length-1].week_no;
+ if(!MN_TOUCHED&&rows.length&&!rows.some(r=>r.week_no===MN_WEEK))MN_WEEK=rows[rows.length-1].week_no;
  const opts=Array.from({length:22},(_,i)=>i+1);
  $('mnWeek').innerHTML=opts.map(w=>`<option value="${w}" ${w===MN_WEEK?'selected':''}>第${String(w).padStart(2,'0')}週${rows.some(r=>r.week_no===w)?' ✓':''}</option>`).join('');
  const cur=mnCurrent(),days=mnDaysOf(cur),st=mnStatsOf(rows);
  $('mnMonday').value=cur?.monday||cur?.payload?.monday||'';
  $('mnVendor').value=cur?.payload?.vendor||'國琳有限公司';
- $('mnWarn').innerHTML=mnMissing?'<div class="warn">⚠ 尚未建立菜單溫度資料表：請先在 Supabase SQL Editor 執行新版 schema.sql（新增 lunch_menu），再重新整理。</div>':'';
+ $('mnWarn').innerHTML=(mnMissing?'<div class="warn">⚠ 尚未建立菜單溫度資料表：請先在 Supabase SQL Editor 執行新版 schema.sql（新增 lunch_menu），再重新整理。</div>':'')
+  +(rows.length?(cur?'<p class="small">📖 目前顯示第'+MN_WEEK+'週（已存檔）；已存週別：'+rows.map(r=>'第'+r.week_no+'週').join('、')+'，選上方週別或點下方統計列即可切換。</p>'
+    :'<div class="warn">第'+MN_WEEK+'週尚無紀錄（下方為空白，可填寫後一鍵歸檔）。已存週別：'+rows.map(r=>'第'+r.week_no+'週').join('、')+'；要看已存菜單請選有 ✓ 的週別。</div>'):'');
  $('mnStats').innerHTML=`<div class="stats"><div class="stat"><b>${st.weeks}</b><span>已存檔週數</span></div><div class="stat"><b>${st.days}</b><span>累計供餐天數</span></div><div class="stat"><b>${st.dishes}</b><span>累計供餐道數</span></div><div class="stat"><b>${st.holidays}</b><span>未供餐／假日</span></div></div>`
-  +(rows.length?'<table><tr><th>週別</th><th>起訖日期</th><th>供餐天數</th><th>狀態</th></tr>'+rows.map(r=>{const d=mnServingDays(mnDaysOf(r));return `<tr><td>第${String(r.week_no).padStart(2,'0')}週</td><td>${mnRoc(r.monday)} ~ ${mnRoc(mnAddDays(r.monday,4))}</td><td>${d}</td><td>${d===5?'完整5日':d>0?'含假日('+d+'日)':'待建檔'}</td></tr>`}).join('')+'</table>':'<p class="small">本學期尚無菜單，請匯入菜單 Excel 或手動填本週後儲存。</p>');
+  +(rows.length?'<table><tr><th>週別</th><th>起訖日期</th><th>供餐天數</th><th>狀態</th></tr>'+rows.map(r=>{const d=mnServingDays(mnDaysOf(r));return `<tr onclick="mnSelectWeek(${r.week_no})" title="點此顯示第${r.week_no}週菜單" style="cursor:pointer${r.week_no===MN_WEEK?';background:#e8f4ff;font-weight:bold':''}"><td>第${String(r.week_no).padStart(2,'0')}週${r.week_no===MN_WEEK?' ◀ 目前':''}</td><td>${mnRoc(r.monday)} ~ ${mnRoc(mnAddDays(r.monday,4))}</td><td>${d}</td><td>${d===5?'完整5日':d>0?'含假日('+d+'日)':'待建檔'}</td></tr>`}).join('')+'</table>':'<p class="small">本學期尚無菜單，請匯入菜單 Excel 或手動填本週後儲存。</p>');
  $('mnBody').innerHTML='<table><tr><th>日期</th><th>人數</th>'+MN_CATS.map(c=>'<th>'+c[1]+'</th>').join('')+'<th>水果飲品</th><th>營養分析</th></tr>'
   +days.map((d,i)=>`<tr><td>${['週一','週二','週三','週四','週五'][i]}<br>${mnRoc(d.date)}</td><td><input data-mn="${i}:people" value="${esc(d.people)}" style="width:90px"></td>`
    +MN_CATS.map(c=>`<td><input data-mn="${i}:${c[0]}" value="${esc(d[c[0]])}" style="width:105px"></td>`).join('')
@@ -2451,7 +2454,7 @@ async function previewMenuImport(){
 async function doMenuImport(){
  if(!pendingMenuImport?.length)return;
  try{await upsertChunks('lunch_menu',pendingMenuImport,'source_key');
-  const r=pendingMenuImport[pendingMenuImport.length-1];MN_YEAR=r.school_year;MN_SEM=r.semester;MN_WEEK=r.week_no;
+  const r=pendingMenuImport[pendingMenuImport.length-1];MN_YEAR=r.school_year;MN_SEM=r.semester;MN_WEEK=r.week_no;MN_TOUCHED=true;
   pendingMenuImport=null;$('mnImpBtn').disabled=true;await loadAll();
   $('mnMsg').textContent='✅ 菜單溫度匯入完成';$('mnImpInfo').textContent='';
  }catch(e){$('mnImpInfo').textContent='匯入失敗：'+e.message+'（請先執行 schema.sql 新增 lunch_menu）'}
