@@ -310,7 +310,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <button onclick="previewMenuImport()">預覽核對</button>
 <button class="primary" id="mnImpBtn" onclick="doMenuImport()" disabled>確認匯入（同週覆蓋更新）</button></div>
 <pre id="mnImpInfo" style="white-space:pre-wrap"></pre>
-<p class="small">照原表：01 貼上當週菜單（含配料／用量／廠商／人數／水果／營養分析）歸檔到 02 每週總資料庫；供餐天數以主菜有填的日數計，累計道數＝供餐天數×4，未供餐／假日＝已存週×5－供餐天數。溫度標準：蔬菜類 75℃ 以上、肉類 85℃ 以上，假日菜名留白。萬年依學年度／學期／週別保存。</p>
+<p class="small">照原表：可匯入示範本（01 貼上當週菜單＋02 總資料庫），也可匯入食譜設計表（每週一張工作表、第十七週到第一週全部讀入）；01 貼上當週菜單（含配料／用量／廠商／人數／水果／營養分析）歸檔到 02 每週總資料庫；供餐天數以主菜有填的日數計，累計道數＝供餐天數×4，未供餐／假日＝已存週×5－供餐天數。溫度標準：蔬菜類 75℃ 以上、肉類 85℃ 以上，假日菜名留白。萬年依學年度／學期／週別保存。</p>
 </div>
 <div class="card" id="mnTempCard"><h3 class="noprint">食物中心溫度表（雙面 2 週，A4 直式）</h3>
 <div class="toolbar noprint">正面週別 <select id="mnFront" onchange="renderMenuPrint()"></select> 背面週別 <select id="mnBack" onchange="renderMenuPrint()"></select>
@@ -2407,14 +2407,27 @@ function mnParseWeeklySheet(cur,sheetName){
   const d=mnParseDate(cur[r][c]);if(d)dates.push(d)}
  if(dates.length)monday=mnMondayOf(dates.sort()[0]);
  if(!monday)return null;
+ // 食譜設計表每週一張：五類菜名列位置會因版面少一列而位移（如第一週主菜在第10列、其餘週第11列），
+ // 不可寫死列號。改自動辨識：水果列之前，菜名欄（B/F/J/N/R）多日有值的列依序即主食/主菜/副菜/青菜/湯品起始列，
+ // 配料列菜名欄為空白不會誤判；辨識不到五列時退回示範本標準列號。
+ const fruitRow=cur.findIndex(r=>String(r?.[0]||'').replace(/\s/g,'').includes('水果'));
+ const nutRow=cur.findIndex(r=>String(r?.[0]||'').includes('營養分析'));
+ const peopleRow=cur.slice(0,6).findIndex(r=>[1,5,9,13,17].some(c=>String(r?.[c]||'').includes('人數')));
+ const starts=[];
+ for(let r=5;r<(fruitRow>5?fruitRow:32);r++){
+  const n=[1,5,9,13,17].filter(c=>String(cur[r]?.[c]||'').trim()).length;
+  if(n>=2&&(!starts.length||r-starts[starts.length-1]>=3))starts.push(r)}
+ const dishRows=starts.length>=5?starts.slice(0,5):[5,10,16,22,26];
+ const catNames=['主食','主菜','副菜','青菜','湯品'];
+ const blocks=dishRows.map((a,k)=>[catNames[k],a,(k<4?dishRows[k+1]:(fruitRow>5?fruitRow:32))-1]);
  const days=[0,1,2,3,4].map(i=>{const c=1+i*4;const ing=[];
-  const blocks=[['主食',5,9],['主菜',10,15],['副菜',16,21],['青菜',22,25],['湯品',26,31]];
   blocks.forEach(([cat,a,b])=>{for(let r=a;r<=b;r++){const dish=String(cur[r]?.[c]||'').trim(),ingr=String(cur[r]?.[c+1]||'').trim();
     if(dish||ingr)ing.push([cat,dish,ingr,String(cur[r]?.[c+2]||''),String(cur[r]?.[c+3]||'')])}});
-  return{date:mnAddDays(monday,i),people:String(cur[3]?.[c+1]||''),
-   staple:String(cur[5]?.[c]||''),main:String(cur[10]?.[c]||''),side:String(cur[16]?.[c]||''),
-   green:String(cur[22]?.[c]||''),soup:String(cur[26]?.[c]||''),fruit:String(cur[32]?.[c]||''),
-   nutrition:String(cur[34]?.[c]||''),ingredients:ing,temps:{},monitor:'',school:'',note:'',checks:''}});
+  return{date:mnAddDays(monday,i),people:String(cur[peopleRow>=0?peopleRow:3]?.[c+1]||''),
+   staple:String(cur[dishRows[0]]?.[c]||''),main:String(cur[dishRows[1]]?.[c]||''),side:String(cur[dishRows[2]]?.[c]||''),
+   green:String(cur[dishRows[3]]?.[c]||''),soup:String(cur[dishRows[4]]?.[c]||''),
+   fruit:String(cur[fruitRow>=0?fruitRow:32]?.[c]||''),
+   nutrition:String(cur[nutRow>=0?nutRow+1:34]?.[c]||''),ingredients:ing,temps:{},monitor:'',school:'',note:'',checks:''}});
  if(!days.some(d=>d.main||d.side||d.green||d.soup))return null;
  return{week,monday,title:String(cur[0]?.[0]||sheetName||''),days,sheetName};
 }
