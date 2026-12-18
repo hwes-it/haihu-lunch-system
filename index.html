@@ -71,7 +71,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 @page a3land{size:A3 landscape;margin:8mm}
 @page a4land{size:A4 landscape;margin:10mm}
 #t-a3,#t-kitchen{page:a3land}
-#t-overview,#t-daily,#t-reports,#t-cashier,#t-fuel,#t-overtime{page:a4land}
+#t-overview,#t-daily,#t-reports,#t-cashier,#t-fuel,#t-overtime,#t-budget{page:a4land}
 .otbar{height:14px;background:#e3eef5;border-radius:7px;overflow:hidden;min-width:160px}.otbar i{display:block;height:100%;background:linear-gradient(90deg,#0b6e8c,#1e9e7a)}.otbar.over i{background:#d40000}
 @media print{
   @page{size:A3 landscape;margin:8mm}
@@ -92,6 +92,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <button data-t="cashier" onclick="tab('cashier',this)">💰 出納收費清冊</button>
 <button data-t="fuel" onclick="tab('fuel',this)">🔥 基燃費收支</button>
 <button data-t="overtime" onclick="tab('overtime',this)">⏰ 加班費</button>
+<button data-t="budget" onclick="tab('budget',this)">🏛️ 下授預算</button>
 <button data-t="a3" onclick="tab('a3',this)">📣 A3 用餐人數公告</button>
 <button data-t="kitchen" onclick="tab('kitchen',this)">🍳 廚房張貼版</button>
 <button data-t="base" onclick="tab('base',this)">🏫 各班基數</button>
@@ -189,6 +190,35 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <p class="small">幸福早餐與午餐秘書分開計算；核定可多筆（追加核定再加一筆），已用／剩餘／使用率自動計算，領用超過核定會紅字提醒。</p>
 </div></section>
 
+<section id="t-budget" class="hide"><div class="card">
+<h3>市府下授經費預算控管（萬年跨年度）</h3>
+<div class="toolbar noprint">檢視會計年度 <select id="bdYear" onchange="BD_YEAR=this.value;renderBudget()"></select>
+三章一Q學期 <select id="bdSem" onchange="BD_SEM=this.value;renderBudget()"></select>
+<button onclick="exportBudgetExcel()">⬇️ 下載下授預算 Excel</button>
+<button onclick="window.print()">🖨️ 列印總覽</button><span id="bdMsg"></span></div>
+<div id="bdWarn"></div><div id="bdBody"></div>
+<h3 class="noprint">新增下授額度（追加下授再加一筆，自動累加）</h3>
+<div class="toolbar noprint"><select id="bdQCat"></select>
+<input id="bdQPeriod" class="wide" placeholder="歸屬年度／學期（例：115年度；三章一Q填115-1學期）">
+<input type="date" id="bdQDate"> 下授金額 <input id="bdQAmount" class="num" style="width:120px"> 元
+<input id="bdQDoc" class="wide" placeholder="核定文號／日期">
+<button class="primary" onclick="addBudget('quota')">＋ 新增額度</button></div>
+<h3 class="noprint">新增動支明細</h3>
+<div class="toolbar noprint"><input type="date" id="bdSDate"><select id="bdSCat"></select>
+<input id="bdSPeriod" class="wide" placeholder="歸屬年度／學期（例：115年度；三章一Q填115-1學期）">
+動支金額 <input id="bdSAmount" class="num" style="width:120px"> 元
+<input id="bdSReason" class="note" placeholder="摘要／用途說明">
+<input id="bdSVoucher" placeholder="請購／憑證單號">
+<select id="bdSStatus"><option>簽核中</option><option>已核銷</option><option>已撥付</option><option>保留中</option></select>
+<button class="primary" onclick="addBudget('spend')">＋ 新增動支</button></div>
+<h3 class="noprint">匯入下授預算 Excel（歷年額度＋動支明細）</h3>
+<div class="toolbar noprint"><input type="file" id="bdImpFile" accept=".xlsx,.xls">
+<button onclick="previewBudgetImport()">預覽核對</button>
+<button class="primary" id="bdImpBtn" onclick="doBudgetImport()" disabled>確認匯入</button></div>
+<pre id="bdImpInfo" style="white-space:pre-wrap"></pre>
+<p class="small">六項經費依會計年度控管、三章一Q依學期控管；剩餘＝下授－累計動支，執行率與超支自動提醒。金額只存雲端、不進公開程式；重新匯入同一檔以內容鍵去重、不重複累加。</p>
+</div></section>
+
 <section id="t-a3" class="hide">
 <div class="card noprint">
 公告年月 <input id="a3y" class="num"> 年 <input id="a3m" class="num"> 月
@@ -249,8 +279,9 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <script>
 const $=id=>document.getElementById(id);
 const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY);
-let BASE=[],STAFF=[],FIXED=[],DAILY=[],MONTHLY=[],FUEL_EXP=[],OVERTIME=[],SETTINGS={},YEAR=115,pendingImport=null,schemaMissing=false,otMissing=false;
+let BASE=[],STAFF=[],FIXED=[],DAILY=[],MONTHLY=[],FUEL_EXP=[],OVERTIME=[],BUDGET=[],SETTINGS={},YEAR=115,pendingImport=null,pendingBudgetImport=null,schemaMissing=false,otMissing=false,bdMissing=false;
 let OT_YEAR=new Date().getFullYear()-1911; // 加班費依民國年度（市府每年底核定）
+let BD_YEAR=(new Date().getFullYear()-1911)+'年度',BD_SEM=(new Date().getFullYear()-1911)+'-1學期'; // 下授預算檢視期別
 let COMPANY_FUEL_ENABLED=false; // 公司供餐基燃費撥付：預設隱藏，有需要再打開
 const COMPANY_FUEL_LS_KEY='haihu-lunch-company-fuel-enabled';
 function companyFuelEnabled(){return !!COMPANY_FUEL_ENABLED}
@@ -271,7 +302,7 @@ async function toggleCompanyFuel(on){
 async function login(){await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{hd:APP_CONFIG.SCHOOL_DOMAIN}}})}
 async function logout(){await sb.auth.signOut();location.reload()}
 function tab(t,btn){try{collectStaffDom();collectFixedDom()}catch(e){}document.querySelectorAll('nav button[data-t]').forEach(b=>b.classList.toggle('on',b===btn));
- ['overview','daily','reports','cashier','fuel','overtime','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
+ ['overview','daily','reports','cashier','fuel','overtime','budget','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
 async function init(){
  const {data:{session}}=await sb.auth.getSession(); if(!session)return;
  const user=session.user;
@@ -290,23 +321,25 @@ async function loadAll(){
  SETTINGS={...SETTINGS,company_fuel_enabled:COMPANY_FUEL_ENABLED};
  try{localStorage.setItem(COMPANY_FUEL_LS_KEY,COMPANY_FUEL_ENABLED?'1':'0')}catch(e){}
  $('officePortion').value=SETTINGS.office_portion??27;$('kOfficePortion').value=$('officePortion').value; $('g6svc').value=SETTINGS.grade6_service??0;
- const [b,sf,dy,mo,fe,ot]=await Promise.all([
+ const [b,sf,dy,mo,fe,ot,bd]=await Promise.all([
   sb.from('lunch_base').select('*').eq('school_year',YEAR).order('sort'),
   sb.from('lunch_staff').select('*').eq('school_year',YEAR).order('sort'),
   sb.from('lunch_daily').select('*').eq('school_year',YEAR).order('date'),
   sb.from('lunch_monthly').select('*').eq('school_year',YEAR).order('month'),
   sb.from('lunch_fuel_expenses').select('*').eq('school_year',YEAR).order('date'),
-  sb.from('lunch_overtime').select('*').order('date')]);
+  sb.from('lunch_overtime').select('*').order('date'),
+  sb.from('lunch_budget').select('*').order('date')]);
  schemaMissing=!!(dy.error||mo.error||fe.error);
  BASE=b.data||[];const allStaff=sf.data||[];
  STAFF=allStaff.filter(r=>(r.source||'roster')==='roster');
  FIXED=allStaff.filter(r=>r.source==='fixed_sheet');
  DAILY=(dy.data||[]).map(r=>({...r,date:String(r.date).slice(0,10)}));
  otMissing=!!ot.error;OVERTIME=(ot.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
+ bdMissing=!!bd.error;BUDGET=(bd.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  MONTHLY=mo.data||[];FUEL_EXP=(fe.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  renderAll();
 }
-function renderAll(){renderOverview();renderDaily();renderReports();renderCashier();renderFuel();renderOvertime();
+function renderAll(){renderOverview();renderDaily();renderReports();renderCashier();renderFuel();renderOvertime();renderBudget();
  renderBase();renderStaff();renderA3();renderKitchen();syncCompanyFuelUI()}
 const sum=(arr,f)=>arr.reduce((a,x)=>a+(+f(x)||0),0);
 function classRows(){return BASE.filter(r=>r.category==='國小班級'||r.category==='附幼班級')}
@@ -1123,6 +1156,170 @@ function exportOvertimeExcel(){
  aoa.push([],['勾稽','核定 '+tot.approved+' － 已領用 '+tot.used+' ＝ 剩餘 '+tot.remain],[],
   ['製表人：＿＿＿＿＿＿＿＿']);
  downloadAOAWithStamp(aoa,'加班費核銷表','海湖加班費總額及使用狀況-'+OT_YEAR+'年度.xlsx',[22,16,34,20,16,16])}
+
+/* ===== 市府下授預算（六項會計年度＋三章一Q學期制，萬年跨年度） ===== */
+const BD_CATS=[['安心食材','會計年度'],['三章一Q','學期制'],['無力支付午餐','會計年度'],['無力支付早餐','會計年度'],['一般生免費午餐','會計年度'],['導師午餐指導費','會計年度'],['有機蔬菜','會計年度']];
+const bdCycle=cat=>(BD_CATS.find(x=>x[0]===cat)||[])[1]||(cat==='三章一Q'?'學期制':'會計年度');
+const bdPeriodFor=cat=>bdCycle(cat)==='學期制'?BD_SEM:BD_YEAR;
+function budgetSummary(rows,year,sem){
+ const cats=[...BD_CATS.map(x=>x[0]),...new Set(rows.map(r=>r.category).filter(c=>!BD_CATS.some(x=>x[0]===c)))];
+ return cats.map(cat=>{
+  const period=bdCycle(cat)==='學期制'?sem:year;
+  const r=rows.filter(x=>x.category===cat&&x.period===period);
+  const quota=sum(r.filter(x=>x.entry_type==='quota'),x=>x.amount);
+  const spent=sum(r.filter(x=>x.entry_type==='spend'),x=>x.amount);
+  const docs=r.filter(x=>x.entry_type==='quota'&&x.doc_no).map(x=>x.doc_no);
+  return{category:cat,cycle:bdCycle(cat),period,quota,spent,remain:quota-spent,
+   rate:quota?spent/quota:(spent?Infinity:0),doc:docs[docs.length-1]||'',
+   status:quota-spent<0?'⚠ 超支注意':(quota>0&&quota-spent===0?'已用罄':quota===0?'待設定下授額':'正常')}})}
+function bdPeriodOptions(){
+ const years=new Set(),sems=new Set();
+ for(let y=114;y<=125;y++){years.add(y+'年度');sems.add(y+'-1學期');sems.add(y+'-2學期')}
+ BUDGET.forEach(r=>{if(/學期/.test(r.period||''))sems.add(r.period);else if(r.period)years.add(r.period)});
+ years.add(BD_YEAR);sems.add(BD_SEM);
+ const fill=(id,vals,cur)=>{const el=$(id);if(el&&el.dataset.v!==[...vals].join(',')){el.innerHTML=[...vals].sort().map(v=>'<option'+(v===cur?' selected':'')+'>'+esc(v)+'</option>').join('');el.dataset.v=[...vals].join(',')}if(el)el.value=cur};
+ fill('bdYear',years,BD_YEAR);fill('bdSem',sems,BD_SEM);
+ ['bdQCat','bdSCat'].forEach(id=>{const el=$(id);if(el&&!el.options.length)el.innerHTML=BD_CATS.map(x=>'<option>'+x[0]+'</option>').join('')})}
+function renderBudget(){
+ bdPeriodOptions();
+ const today=new Date().toISOString().slice(0,10);
+ ['bdQDate','bdSDate'].forEach(id=>{if($(id)&&!$(id).value)$(id).value=today});
+ if($('bdQPeriod')&&!$('bdQPeriod').value)$('bdQPeriod').value=bdPeriodFor($('bdQCat').value);
+ if($('bdSPeriod')&&!$('bdSPeriod').value)$('bdSPeriod').value=bdPeriodFor($('bdSCat').value);
+ $('bdWarn').innerHTML=bdMissing?'<div class="warn">⚠ 尚未建立下授預算資料表：請先在 Supabase SQL Editor 執行新版 schema.sql（新增 lunch_budget），再重新整理。</div>':'';
+ const sums=budgetSummary(BUDGET,BD_YEAR,BD_SEM);
+ const yr=sums.filter(x=>x.cycle==='會計年度'),all=sums;
+ const tot=a=>({quota:sum(a,x=>x.quota),spent:sum(a,x=>x.spent),remain:sum(a,x=>x.remain)});
+ const tY=tot(yr),tA=tot(all),pct=r=>isFinite(r)?(Math.round(r*1000)/10)+'%':'—';
+ let h='<p><b>'+esc(SETTINGS.school_name||'海湖國民小學')+' 市府下授經費預算控管總表</b>　檢視：'+esc(BD_YEAR)+'／三章一Q '+esc(BD_SEM)+'　製表日期 '+new Date().toLocaleDateString('zh-TW')+'</p>';
+ h+='<div><span class="stat">下授合計 <b>'+fmt(tA.quota)+'</b> 元</span><span class="stat">累計動支 <b>'+fmt(tA.spent)+'</b></span><span class="stat">剩餘可用 <b style="color:'+(tA.remain<0?'#d40000':'#0b6e8c')+'">'+fmt(tA.remain)+'</b></span><span class="stat">整體執行率 <b>'+pct(tA.quota?tA.spent/tA.quota:0)+'</b></span></div>';
+ h+='<h3>一、經費總覽儀表板</h3><table><tr><th>項次</th><th class="left">預算項目</th><th>控管週期</th><th>檢視期別</th><th class="left">核定文號／日期</th><th>市府下授金額</th><th>累計已動支</th><th>剩餘可用金額</th><th>執行率</th><th style="min-width:150px">執行進度</th><th>狀態提醒</th></tr>'
+  +sums.map((x,i)=>'<tr><td>'+(i+1)+'</td><td class="left"><b>'+esc(x.category)+'</b></td><td>'+x.cycle+'</td><td>'+esc(x.period)+'</td><td class="left">'+esc(x.doc)+'</td>'
+   +'<td class="money">'+fmt(x.quota)+'</td><td class="money">'+fmt(x.spent)+'</td><td class="money"><b'+(x.remain<0?' style="color:#d40000"':'')+'>'+fmt(x.remain)+'</b></td><td>'+pct(x.rate)+'</td>'
+   +'<td><div class="otbar'+(x.rate>1?' over':'')+'"><i style="width:'+Math.min(100,Math.round((isFinite(x.rate)?x.rate:1)*100))+'%"></i></div></td>'
+   +'<td'+(x.remain<0?' style="color:#d40000;font-weight:900"':'')+'>'+x.status+'</td></tr>').join('')
+  +'<tr class="grand"><td colspan="5" class="left">會計年度六項經費小計（不含學期制三章一Q）</td><td class="money">'+fmt(tY.quota)+'</td><td class="money">'+fmt(tY.spent)+'</td><td class="money">'+fmt(tY.remain)+'</td><td>'+pct(tY.quota?tY.spent/tY.quota:0)+'</td><td colspan="2"></td></tr>'
+  +'<tr class="grand"><td colspan="5" class="left">總計（所選會計年度六項＋所選學期三章一Q）</td><td class="money">'+fmt(tA.quota)+'</td><td class="money">'+fmt(tA.spent)+'</td><td class="money">'+fmt(tA.remain)+'</td><td>'+pct(tA.quota?tA.spent/tA.quota:0)+'</td><td colspan="2">'+(sums.some(x=>x.remain<0)?'⚠ 部分項目超支':'✔ 整體正常')+'</td></tr></table>';
+ const quotas=BUDGET.filter(r=>r.entry_type==='quota').sort((a,b)=>String(a.period).localeCompare(String(b.period))||String(a.category).localeCompare(String(b.category)));
+ h+='<h3>二、歷年下授額度設定</h3><table><tr><th class="left">預算項目</th><th>歸屬年度／學期</th><th>核定日期</th><th class="left">核定文號／日期</th><th>市府下授金額</th><th>該期累計已動支</th><th>該期剩餘可用</th><th class="noprint"></th></tr>'
+  +(quotas.length?quotas.map(r=>{const sp=sum(BUDGET.filter(x=>x.entry_type==='spend'&&x.category===r.category&&x.period===r.period),x=>x.amount);
+    const q=sum(BUDGET.filter(x=>x.entry_type==='quota'&&x.category===r.category&&x.period===r.period),x=>x.amount);
+    return '<tr><td class="left">'+esc(r.category)+'</td><td>'+esc(r.period)+'</td><td>'+esc(r.date||'')+'</td><td class="left">'+esc(r.doc_no||'')+'</td><td class="money"><b>'+fmt(r.amount)+'</b></td><td class="money">'+fmt(sp)+'</td><td class="money">'+fmt(q-sp)+'</td><td class="noprint"><button onclick="delBudget(\''+r.id+'\')">刪除</button></td></tr>'}).join('')
+   :'<tr><td colspan="8">尚無額度資料（下方新增或匯入 Excel）</td></tr>')+'</table>';
+ const spends=BUDGET.filter(r=>r.entry_type==='spend').sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
+ const run={};
+ h+='<h3>三、動支明細表</h3><table><tr><th>動支日期</th><th>歸屬年度／學期</th><th class="left">預算項目</th><th class="left">摘要／用途說明</th><th class="left">請購／憑證單號</th><th>動支金額</th><th>該期該項動支後餘額</th><th>核銷狀態</th><th class="noprint"></th></tr>'
+  +(spends.length?spends.map(r=>{const k=r.period+'|'+r.category;run[k]=(run[k]||0)+(+r.amount||0);
+    const q=sum(BUDGET.filter(x=>x.entry_type==='quota'&&x.category===r.category&&x.period===r.period),x=>x.amount);const rem=q-run[k];
+    return '<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.period)+'</td><td class="left">'+esc(r.category)+'</td><td class="left">'+esc(r.reason||'')+'</td><td class="left">'+esc(r.voucher||'')+'</td><td class="money"><b>'+fmt(r.amount)+'</b></td><td class="money"'+(rem<0?' style="color:#d40000;font-weight:900"':'')+'>'+fmt(rem)+'</td><td>'+esc(r.status||'')+'</td><td class="noprint"><button onclick="delBudget(\''+r.id+'\')">刪除</button></td></tr>'}).join('')
+   :'<tr><td colspan="9">尚無動支明細</td></tr>')+'</table>';
+ const sems=[...new Set(BUDGET.filter(r=>r.category==='三章一Q').map(r=>r.period))].sort();
+ if(sems.length)h+='<h3>四、三章一Q各學期執行速查</h3><table><tr><th>學期別</th><th>下授金額</th><th>累計已動支</th><th>剩餘可用</th><th>執行率</th></tr>'
+  +sems.map(sem=>{const x=budgetSummary(BUDGET,BD_YEAR,sem).find(y=>y.category==='三章一Q');
+   return '<tr><td>'+esc(sem)+'</td><td class="money">'+fmt(x.quota)+'</td><td class="money">'+fmt(x.spent)+'</td><td class="money">'+fmt(x.remain)+'</td><td>'+pct(x.rate)+'</td></tr>'}).join('')+'</table>';
+ h+='<div class="'+(tA.remain<0?'warn':'ok')+'">勾稽：下授 '+fmt(tA.quota)+' 元 － 累計動支 '+fmt(tA.spent)+' 元 ＝ 剩餘 '+fmt(tA.remain)+' 元'+(tA.remain<0?'，⚠ 已超支。':'，一致。')+'</div>'+MAKER_FOOT;
+ $('bdBody').innerHTML=h}
+function bdCheckPeriod(cat,period){
+ if(bdCycle(cat)==='學期制'&&!/學期/.test(period))return '三章一Q請填學期（例：115-1學期）';
+ if(bdCycle(cat)!=='學期制'&&!/年度/.test(period))return cat+'請填會計年度（例：115年度）';return ''}
+async function addBudget(type){
+ const q=type==='quota';
+ const row={entry_type:type,category:$(q?'bdQCat':'bdSCat').value,
+  period:$(q?'bdQPeriod':'bdSPeriod').value.trim(),
+  date:$(q?'bdQDate':'bdSDate').value||null,
+  amount:+$(q?'bdQAmount':'bdSAmount').value||0,
+  doc_no:q?($('bdQDoc').value.trim()||null):null,
+  reason:q?null:($('bdSReason').value.trim()||null),
+  voucher:q?null:($('bdSVoucher').value.trim()||null),
+  status:q?null:$('bdSStatus').value,note:null,source_key:null};
+ const err=bdCheckPeriod(row.category,row.period);
+ if(err){alert(err);return}
+ if(!row.amount){alert('請填金額');return}
+ const{error}=await sb.from('lunch_budget').insert(row);
+ if(error){alert('新增失敗：'+error.message+'（請確認已執行新版 schema.sql）');return}
+ $(q?'bdQAmount':'bdSAmount').value='';
+ await loadAll();tab('budget',document.querySelector('[data-t="budget"]'));
+ $('bdMsg').textContent='已新增'+(q?'下授額度':'動支')+' '+fmt(row.amount)+' 元'}
+async function delBudget(id){
+ if(!confirm('刪除這筆下授預算紀錄？'))return;
+ const{error}=await sb.from('lunch_budget').delete().eq('id',id);
+ if(error){alert('刪除失敗：'+error.message);return}
+ await loadAll();tab('budget',document.querySelector('[data-t="budget"]'))}
+function bdExcelDate(v){
+ if(v==null||v==='')return null;
+ if(v instanceof Date)return v.toISOString().slice(0,10);
+ if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);return d?d.y+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0'):null}
+ const s=String(v).trim().replace(/\//g,'-');return /^\d{4}-\d{1,2}-\d{1,2}/.test(s)?s.slice(0,10):null}
+async function previewBudgetImport(){
+ const f=$('bdImpFile').files[0];if(!f){alert('請先選 Excel 檔');return}
+ const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+ const sheetRows=name=>{const ws=wb.Sheets[name];return ws?XLSX.utils.sheet_to_json(ws,{header:1,defval:null}):[]};
+ const seen={},rows=[];
+ const keyOf=r=>{const base=[r.entry_type,r.period,r.category,r.date||'',r.amount,r.doc_no||'',r.reason||'',r.voucher||''].join('|');
+  seen[base]=(seen[base]||0)+1;return 'xlsx:'+base+'#'+seen[base]};
+ sheetRows('歷年下授額度設定').slice(4).forEach(a=>{
+  if(!a[1]||!a[2])return;
+  const r={entry_type:'quota',category:String(a[1]).trim(),period:String(a[2]).trim(),
+   date:bdExcelDate(a[3]),doc_no:a[3]&&!bdExcelDate(a[3])?String(a[3]):null,
+   amount:+a[4]||0,reason:null,voucher:null,status:null,note:null};
+  r.source_key=keyOf(r);rows.push(r)});
+ sheetRows('動支明細表').slice(4).forEach(a=>{
+  if(!a[1]||!a[2])return;
+  const r={entry_type:'spend',date:bdExcelDate(a[0]),period:String(a[1]).trim(),category:String(a[2]).trim(),
+   reason:a[3]?String(a[3]):null,voucher:a[4]?String(a[4]):null,amount:+a[5]||0,
+   doc_no:null,status:a[7]?String(a[7]):null,note:a[8]?String(a[8]):null};
+  r.source_key=keyOf(r);rows.push(r)});
+ const dash=sheetRows('經費總覽儀表板');
+ const viewYear=dash[3]&&dash[3][2]?String(dash[3][2]):BD_YEAR;
+ const viewSem=dash[3]&&dash[3][6]?String(dash[3][6]):BD_SEM;
+ const sums=budgetSummary(rows,viewYear,viewSem);
+ const quota=rows.filter(r=>r.entry_type==='quota'),spend=rows.filter(r=>r.entry_type==='spend');
+ pendingBudgetImport=rows;$('bdImpBtn').disabled=!rows.length;
+ $('bdImpInfo').textContent='預覽核對（確認後才匯入雲端，重新匯入同檔不重複）：\n'
+  +'下授額度 '+quota.length+' 筆（金額非零 '+quota.filter(r=>r.amount).length+' 筆），合計 '+fmt(sum(quota,r=>r.amount))+' 元\n'
+  +'動支明細 '+spend.length+' 筆，合計 '+fmt(sum(spend,r=>r.amount))+' 元\n'
+  +'原檔檢視期別：'+viewYear+'／三章一Q '+viewSem+'\n'
+  +sums.map(x=>x.category+'（'+x.period+'）：下授 '+fmt(x.quota)+'、動支 '+fmt(x.spent)+'、剩餘 '+fmt(x.remain)+'、'+x.status).join('\n')
+  +'\n總計下授 '+fmt(sum(sums,x=>x.quota))+'、動支 '+fmt(sum(sums,x=>x.spent))+'、剩餘 '+fmt(sum(sums,x=>x.remain))+' 元'}
+async function doBudgetImport(){
+ if(!pendingBudgetImport)return;
+ try{await upsertChunks('lunch_budget',pendingBudgetImport,'source_key')}
+ catch(e){alert('匯入失敗：'+e.message+'（請確認已執行新版 schema.sql）');return}
+ pendingBudgetImport=null;$('bdImpBtn').disabled=true;
+ await loadAll();tab('budget',document.querySelector('[data-t="budget"]'));
+ $('bdMsg').textContent='下授預算匯入完成'}
+function exportBudgetExcel(){
+ const sums=budgetSummary(BUDGET,BD_YEAR,BD_SEM);
+ const wb=XLSX.utils.book_new();
+ const add=(aoa,name,widths)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=widths.map(w=>({wch:w}));
+  ws['!pageSetup']={paperSize:9,orientation:'landscape',fitToPage:true};
+  ws.sheetProperties={pageSetUpPr:{fitToPage:true}};
+  XLSX.utils.book_append_sheet(wb,ws,name)};
+ const ov=[[esc(SETTINGS.school_name||'海湖國民小學')+' 市府下授經費預算控管總表'],
+  ['檢視會計年度',BD_YEAR,'三章一Q學期',BD_SEM,'製表日期',new Date().toLocaleDateString('zh-TW')],[],
+  ['項次','預算項目','控管週期基準','目前檢視期別','核定文號／日期','市府下授金額','累計已動支','剩餘可用金額','執行率','狀態提醒']];
+ sums.forEach((x,i)=>ov.push([i+1,x.category,x.cycle,x.period,x.doc,x.quota,x.spent,x.remain,x.quota?x.spent/x.quota:'',x.status]));
+ const yr=sums.filter(x=>x.cycle==='會計年度');
+ ov.push(['會計年度六項經費小計（不含學期制三章一Q）','','','','',sum(yr,x=>x.quota),sum(yr,x=>x.spent),sum(yr,x=>x.remain),'',''],
+  ['總計（所選會計年度六項＋所選學期三章一Q）','','','','',sum(sums,x=>x.quota),sum(sums,x=>x.spent),sum(sums,x=>x.remain),'',''],
+  [],['製表人：＿＿＿＿＿＿＿＿']);
+ add(ov,'經費總覽儀表板',[8,22,14,16,26,16,16,16,11,16]);
+ const q=[['歷年市府下授經費額度設定表'],[],['序號','預算項目','歸屬年度／學期','核定文號／日期','市府下授金額','該期累計已動支','該期剩餘可用']];
+ BUDGET.filter(r=>r.entry_type==='quota').forEach((r,i)=>{
+  const sp=sum(BUDGET.filter(x=>x.entry_type==='spend'&&x.category===r.category&&x.period===r.period),x=>x.amount);
+  const qq=sum(BUDGET.filter(x=>x.entry_type==='quota'&&x.category===r.category&&x.period===r.period),x=>x.amount);
+  q.push([i+1,r.category,r.period,r.doc_no||r.date||'',+r.amount||0,sp,qq-sp])});
+ add(q,'歷年下授額度設定',[8,22,18,26,16,16,16]);
+ const sp=[['市府下授經費動支明細表'],[],['動支日期','歸屬年度／學期','預算項目','摘要／用途說明','請購／憑證單號','動支金額','該期該項動支後餘額','核銷狀態']];
+ const run={};
+ BUDGET.filter(r=>r.entry_type==='spend').sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(r=>{
+  const k=r.period+'|'+r.category;run[k]=(run[k]||0)+(+r.amount||0);
+  const qq=sum(BUDGET.filter(x=>x.entry_type==='quota'&&x.category===r.category&&x.period===r.period),x=>x.amount);
+  sp.push([r.date||'',r.period,r.category,r.reason||'',r.voucher||'',+r.amount||0,qq-run[k],r.status||''])});
+ add(sp,'動支明細表',[14,18,22,36,20,16,20,14]);
+ XLSX.writeFile(wb,'海湖市府下授經費預算控管-'+BD_YEAR+'-'+BD_SEM+'.xlsx')}
+
 
 function renderA3(){
  const t=totals(),cls=classRows();
