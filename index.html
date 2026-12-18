@@ -73,7 +73,8 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 @page a4port{size:A4 portrait;margin:10mm}
 #t-a3,#t-kitchen{page:a3land}
 #t-overview,#t-daily,#t-reports,#t-cashier,#t-fuel,#t-overtime,#t-budget,#t-guidance{page:a4land}
-#t-menu{page:a4port}
+#t-menu,#t-abnormal{page:a4port}
+.abform{width:190mm;margin:0 auto;color:#000}.abform h2{text-align:center;font-size:17pt;margin:6px 0}.abform table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:normal}.abform th,.abform td{border:1.5px solid #000;padding:8px;font-size:12pt;text-align:left;vertical-align:top}.abform td.lb{width:24mm;text-align:center;font-weight:900}.abform img.photo{max-width:82mm;max-height:62mm;object-fit:contain;margin:2px}.abpage{page-break-after:always}
 .mn-bad{background:#ffd7d7!important;border:2px solid #d40000!important}
 .mn-miss{background:#fff3b0!important}
 .mn-ok{background:#dff5e3!important}
@@ -88,6 +89,8 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
   body[class*="mn-print-"] #t-menu{page:a4port;width:190mm;margin:0 auto}
   body[class*="mn-print-"] #t-menu table{width:100%;font-size:11pt;table-layout:auto}
   body[class*="mn-print-"] #t-menu h2{font-size:16pt}body[class*="mn-print-"] #t-menu h3{font-size:14pt}
+  body[class*="ab-print-"] #t-abnormal>*:not(#abPrintCard){display:none!important}
+  body[class*="ab-print-"] #t-abnormal{page:a4port;width:190mm;margin:0 auto}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style></head><body>
@@ -106,6 +109,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <button data-t="guidance" onclick="tab('guidance',this)">👩‍🏫 導師午餐指導費</button>
 <button data-t="bread" onclick="tab('bread',this)">🍞 用餐人數／換麵包</button>
 <button data-t="menu" onclick="tab('menu',this)">🍽️ 菜單溫度</button>
+<button data-t="abnormal" onclick="tab('abnormal',this)">⚠️ 供餐異常</button>
 <button data-t="a3" onclick="tab('a3',this)">📣 A3 用餐人數公告</button>
 <button data-t="kitchen" onclick="tab('kitchen',this)">🍳 廚房張貼版</button>
 <button data-t="base" onclick="tab('base',this)">🏫 各班基數</button>
@@ -314,6 +318,32 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <div class="card" id="mnLogCard"><h3 class="noprint">廚房工作日誌（1 日 1 張 A4）</h3>
 <div class="toolbar noprint">星期 <select id="mnLogDay" onchange="renderMenuPrint()"><option value="0">週一</option><option value="1">週二</option><option value="2">週三</option><option value="3">週四</option><option value="4">週五</option></select><button class="primary" onclick="mnPrint('log')">🖨️ 一鍵列印今日日誌</button><button onclick="mnPrint('logweek')">🖨️ 列印整週五日日誌</button></div>
 <div id="mnLogPrint"></div></div></section>
+<section id="t-abnormal" class="hide"><div class="card noprint">
+<h3>午餐供餐異常登記／通報（驗收瑕疵紀錄＋異常處理單）</h3>
+<div class="toolbar">學年度 <input id="abYear" class="num" onchange="AB_YEAR=+$('abYear').value||AB_YEAR;renderAbnormal()"> 學期 <select id="abSem" onchange="AB_SEM=this.value;renderAbnormal()"><option value="upper">第一學期</option><option value="lower">第二學期</option></select>
+<button onclick="abNew()">➕ 新增異常登記</button><button onclick="abPrint('stats')">🖨️ 列印學期統計表 A4</button><button onclick="exportAbnormalExcel()">⬇️ 下載 Excel（瑕疵兩聯／處理單／統計）</button><span id="abMsg"></span></div>
+<div id="abWarn"></div><div id="abStats"></div><div id="abList"></div>
+<h3>登記內容（照原表欄位）</h3>
+<div class="toolbar">發生／履約日期 <input type="date" id="abDate"> 廠商名稱 <input id="abVendor" value="國琳團膳有限公司" class="wide">
+食材名稱 <input id="abIngredient" class="wide" placeholder="例：糙米飯"> 貨源 <input id="abSource" class="wide"> 採購總量 <input id="abTotalQty" class="wide"> 短缺量 <input id="abShortage" class="wide"></div>
+<div id="abDefects"></div>
+<div class="toolbar">其他缺失 <input id="abDefectOther" class="note">
+<label><input type="checkbox" id="abImprove"> 請國琳公司改善</label>
+<label><input type="checkbox" id="abPenalty"> 依契約違約記點處理</label> 共記 <input id="abPoints" type="number" class="num" value="0" min="0"> 點，罰款新台幣 <input id="abFine" type="number" class="num" value="0" min="0" style="width:100px"> 元整
+其他處理 <input id="abHandlingOther" class="note"></div>
+<div class="toolbar">異常內容 <input id="abContent" class="note" placeholder="例：米飯中發現鋼刷細條。"> 發現人 <input id="abFinder" class="wide" placeholder="例：六乙導師">
+原因分析 <input id="abCause" class="note"> 分析人 <input id="abAnalyzer" class="wide" value="午秘"></div>
+<div class="toolbar">矯正或再發防止措施 <input id="abCorrection" class="note"> 處理人 <input id="abHandler" class="wide" placeholder="午秘／營養師／老闆娘">
+再發防止措施確認及建議 <input id="abPrevention" class="note"> 確認人 <input id="abConfirmer" class="wide" placeholder="午秘／營養師／老闆娘"></div>
+<div class="toolbar">備註 <input id="abNote" class="note"> 照片 <input type="file" id="abPhotos" accept="image/*" multiple onchange="abAddPhotos(this)"><span class="small">照片自動縮小後存雲端允許名單，列印帶入瑕疵紀錄與異常處理單。</span></div>
+<div id="abPhotoPrev"></div>
+<div class="toolbar"><button class="primary" onclick="saveAbnormal()">💾 儲存登記</button>
+<button onclick="abPrint('defect')">🖨️ 列印瑕疵紀錄第一＋第二聯 A4</button>
+<button onclick="abPrint('handle')">🖨️ 列印異常處理單 A4</button>
+<button onclick="abPrint('all')">🖨️ 全部列印 A4</button>
+<button onclick="exportAbnormalWord()">⬇️ 下載 Word 通報表 A4</button></div>
+<p class="small">照原表：一式兩份（第一聯廠商通知聯、第二聯學校存查聯）、缺失事項勾選、記點累計依學年度學期自動累加、學期統計表；異常處理單含照片／異常內容／原因分析／矯正與再發防止。萬年依學年度學期保存。</p>
+</div><div class="card" id="abPrintCard"><div id="abPrint"></div></div></section>
 <section id="t-a3" class="hide">
 <div class="card noprint">
 公告年月 <input id="a3y" class="num"> 年 <input id="a3m" class="num"> 月
@@ -374,8 +404,9 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <script>
 const $=id=>document.getElementById(id);
 const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY);
-let BASE=[],STAFF=[],FIXED=[],DAILY=[],MONTHLY=[],FUEL_EXP=[],OVERTIME=[],BUDGET=[],GUIDANCE=[],MENU=[],SETTINGS={},YEAR=115,pendingImport=null,pendingBudgetImport=null,pendingGuidanceImport=null,pendingMenuImport=null,schemaMissing=false,otMissing=false,bdMissing=false,gdMissing=false,mnMissing=false;
+let BASE=[],STAFF=[],FIXED=[],DAILY=[],MONTHLY=[],FUEL_EXP=[],OVERTIME=[],BUDGET=[],GUIDANCE=[],MENU=[],ABNORMAL=[],SETTINGS={},YEAR=115,pendingImport=null,pendingBudgetImport=null,pendingGuidanceImport=null,pendingMenuImport=null,schemaMissing=false,otMissing=false,bdMissing=false,gdMissing=false,mnMissing=false,abMissing=false;
 let OT_YEAR=new Date().getFullYear()-1911; // 加班費依民國年度（市府每年底核定）
+let AB_YEAR=new Date().getFullYear()-1911-(new Date().getMonth()+1<8?1:0),AB_SEM=(new Date().getMonth()+1>=8||new Date().getMonth()+1===1)?'upper':'lower',AB_EDIT=null,AB_PHOTOS=[];
 let MN_YEAR=new Date().getFullYear()-1911-(new Date().getMonth()+1<8?1:0),MN_SEM=(new Date().getMonth()+1>=8||new Date().getMonth()+1===1)?'upper':'lower',MN_WEEK=1;
 let GD_YEAR=new Date().getFullYear()-1911,GD_PERIOD=(new Date().getMonth()+1>=8?'8-12':'1-6'); // 導師指導費萬年期別
 let BD_YEAR=(new Date().getFullYear()-1911)+'年度',BD_SEM=(new Date().getFullYear()-1911)+'-1學期'; // 下授預算檢視期別
@@ -399,7 +430,7 @@ async function toggleCompanyFuel(on){
 async function login(){await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{hd:APP_CONFIG.SCHOOL_DOMAIN}}})}
 async function logout(){await sb.auth.signOut();location.reload()}
 function tab(t,btn){try{collectStaffDom();collectFixedDom()}catch(e){}document.querySelectorAll('nav button[data-t]').forEach(b=>b.classList.toggle('on',b===btn));
- ['overview','daily','reports','cashier','fuel','overtime','budget','guidance','bread','menu','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
+ ['overview','daily','reports','cashier','fuel','overtime','budget','guidance','bread','menu','abnormal','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
 async function init(){
  const {data:{session}}=await sb.auth.getSession(); if(!session)return;
  const user=session.user;
@@ -418,7 +449,7 @@ async function loadAll(){
  SETTINGS={...SETTINGS,company_fuel_enabled:COMPANY_FUEL_ENABLED};
  try{localStorage.setItem(COMPANY_FUEL_LS_KEY,COMPANY_FUEL_ENABLED?'1':'0')}catch(e){}
  $('officePortion').value=SETTINGS.office_portion??27;$('kOfficePortion').value=$('officePortion').value; $('g6svc').value=SETTINGS.grade6_service??0;
- const [b,sf,dy,mo,fe,ot,bd,gd,mn]=await Promise.all([
+ const [b,sf,dy,mo,fe,ot,bd,gd,mn,ab]=await Promise.all([
   sb.from('lunch_base').select('*').eq('school_year',YEAR).order('sort'),
   sb.from('lunch_staff').select('*').eq('school_year',YEAR).order('sort'),
   sb.from('lunch_daily').select('*').eq('school_year',YEAR).order('date'),
@@ -427,7 +458,8 @@ async function loadAll(){
   sb.from('lunch_overtime').select('*').order('date'),
   sb.from('lunch_budget').select('*').order('date'),
   sb.from('lunch_guidance').select('*').order('sort'),
-  sb.from('lunch_menu').select('*').order('monday')]);
+  sb.from('lunch_menu').select('*').order('monday'),
+  sb.from('lunch_abnormal').select('*').order('date')]);
  schemaMissing=!!(dy.error||mo.error||fe.error);
  BASE=b.data||[];const allStaff=sf.data||[];
  STAFF=allStaff.filter(r=>(r.source||'roster')==='roster');
@@ -435,12 +467,12 @@ async function loadAll(){
  DAILY=(dy.data||[]).map(r=>({...r,date:String(r.date).slice(0,10)}));
  otMissing=!!ot.error;OVERTIME=(ot.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  bdMissing=!!bd.error;BUDGET=(bd.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
- gdMissing=!!gd.error;GUIDANCE=gd.data||[];mnMissing=!!mn.error;MENU=(mn.data||[]).map(r=>({...r,monday:r.monday?String(r.monday).slice(0,10):null}));
+ gdMissing=!!gd.error;GUIDANCE=gd.data||[];mnMissing=!!mn.error;MENU=(mn.data||[]).map(r=>({...r,monday:r.monday?String(r.monday).slice(0,10):null}));abMissing=!!ab.error;ABNORMAL=(ab.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  MONTHLY=mo.data||[];FUEL_EXP=(fe.data||[]).map(r=>({...r,date:r.date?String(r.date).slice(0,10):null}));
  renderAll();
 }
 function renderAll(){renderOverview();renderDaily();renderReports();renderCashier();renderFuel();renderOvertime();renderBudget();renderGuidance();
- renderMenu();renderBase();renderStaff();renderA3();renderKitchen();renderBread();syncCompanyFuelUI()}
+ renderMenu();renderAbnormal();renderBase();renderStaff();renderA3();renderKitchen();renderBread();syncCompanyFuelUI()}
 const sum=(arr,f)=>arr.reduce((a,x)=>a+(+f(x)||0),0);
 function classRows(){return BASE.filter(r=>r.category==='國小班級'||r.category==='附幼班級')}
 function officeRows(){return BASE.filter(r=>r.category==='行政與教職員')}
@@ -2452,6 +2484,100 @@ function exportMenuExcel(){
   ...rows.map(r=>{const d=mnServingDays(mnDaysOf(r));return['第'+String(r.week_no).padStart(2,'0')+'週',mnRoc(r.monday)+' ~ '+mnRoc(mnAddDays(r.monday,4)),d,d===5?'完整5日':d>0?'含假日('+d+'日)':'待建檔']})]);
  XLSX.writeFile(wb,'海湖菜單溫度-'+MN_YEAR+'學年度'+(MN_SEM==='upper'?'上':'下')+'學期.xlsx');
 }
+
+
+/* ===== 供餐異常（驗收瑕疵紀錄兩聯＋異常處理單＋學期統計，照原表） ===== */
+const AB_DEFECTS=['數量不足，包括因貨品廢棄率提高或其他特殊情形，致數量不足。','品質不佳或不新鮮。','未告知學校擅改食材內容，以其他食材替代。','食品品質內挾雜著絕不可出現的異物（如：塑膠、蟑螂、繩子、蚊蟲、毛髮……等）或產生異常變化（如黑變、變質……等）。','菜蟲。','完成時間太早','遇緊急事故，且在 15 分鐘內手機和電話都聯絡不上或不回電者。','處理態度不佳或嚴重延遲補貨進度，而影響學校供餐進度。','其他'];
+function abRows(){return ABNORMAL.filter(r=>r.school_year===AB_YEAR&&r.semester===AB_SEM).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
+function abCum(rows){let c=0;return rows.map(r=>{c+=+r.payload?.points||0;return{...r,cum:c}})}
+function abRoc(d){if(!d)return'';const[y,m,dd]=d.split('-').map(Number);return (y-1911)+' 年 '+m+' 月 '+dd+' 日'}
+function abFormData(){return{vendor:$('abVendor').value.trim(),ingredient:$('abIngredient').value.trim(),source:$('abSource').value.trim(),totalQty:$('abTotalQty').value.trim(),shortage:$('abShortage').value.trim(),
+ defects:[...document.querySelectorAll('.abDefect:checked')].map(x=>+x.value),defectOther:$('abDefectOther').value.trim(),improve:$('abImprove').checked,penalty:$('abPenalty').checked,
+ points:+$('abPoints').value||0,fine:+$('abFine').value||0,handlingOther:$('abHandlingOther').value.trim(),content:$('abContent').value.trim(),finder:$('abFinder').value.trim(),
+ cause:$('abCause').value.trim(),analyzer:$('abAnalyzer').value.trim(),correction:$('abCorrection').value.trim(),handler:$('abHandler').value.trim(),
+ prevention:$('abPrevention').value.trim(),confirmer:$('abConfirmer').value.trim(),note:$('abNote').value.trim(),photos:AB_PHOTOS}}
+function abFill(r){const p=r?.payload||{};AB_EDIT=r?.id||null;AB_PHOTOS=p.photos||[];
+ $('abDate').value=r?.date||new Date().toISOString().slice(0,10);
+ const set=(id,v)=>$(id).value=v??'';set('abVendor',p.vendor||'國琳團膳有限公司');set('abIngredient',p.ingredient);set('abSource',p.source);set('abTotalQty',p.totalQty);set('abShortage',p.shortage);
+ document.querySelectorAll('.abDefect').forEach(x=>x.checked=(p.defects||[]).includes(+x.value));
+ set('abDefectOther',p.defectOther);$('abImprove').checked=!!p.improve;$('abPenalty').checked=!!p.penalty;set('abPoints',p.points||0);set('abFine',p.fine||0);set('abHandlingOther',p.handlingOther);
+ set('abContent',p.content);set('abFinder',p.finder);set('abCause',p.cause);set('abAnalyzer',p.analyzer||'午秘');set('abCorrection',p.correction);set('abHandler',p.handler);
+ set('abPrevention',p.prevention);set('abConfirmer',p.confirmer);set('abNote',p.note);abRenderPhotos();renderAbnormalPrint()}
+function abNew(){abFill(null);$('abMsg').textContent='新增登記中'}
+function abRenderPhotos(){$('abPhotoPrev').innerHTML=AB_PHOTOS.map((src,i)=>'<span style="display:inline-block;margin:4px"><img src="'+src+'" style="max-width:160px;max-height:120px"><br><button onclick="AB_PHOTOS.splice('+i+',1);abRenderPhotos();renderAbnormalPrint()">刪除照片</button></span>').join('')}
+async function abAddPhotos(input){for(const f of input.files){const url=await new Promise(res=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,900/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.75))};img.src=URL.createObjectURL(f)});AB_PHOTOS.push(url)}input.value='';abRenderPhotos();renderAbnormalPrint()}
+function renderAbnormal(){if(!$('abYear'))return;$('abYear').value=AB_YEAR;$('abSem').value=AB_SEM;
+ $('abWarn').innerHTML=abMissing?'<div class="warn">⚠ 尚未建立供餐異常資料表：請先在 Supabase SQL Editor 執行新版 schema.sql（新增 lunch_abnormal），再重新整理。</div>':'';
+ if(!$('abDefects').innerHTML)$('abDefects').innerHTML='<b>缺失事項：</b><br>'+AB_DEFECTS.map((d,i)=>'<label style="display:block"><input type="checkbox" class="abDefect" value="'+i+'"> '+esc(d)+'</label>').join('');
+ if(!$('abDate').value)abFill(null);
+ const rows=abCum(abRows()),totP=sum(rows,r=>+r.payload?.points||0),totF=sum(rows,r=>+r.payload?.fine||0);
+ $('abStats').innerHTML='<span class="stat">本學期異常 <b>'+rows.length+'</b> 件</span><span class="stat">記點累計 <b>'+totP+'</b> 點</span><span class="stat">罰款合計 <b>'+fmt(totF)+'</b> 元</span>';
+ $('abList').innerHTML=rows.length?'<table><tr><th>日期</th><th class="left">異常內容／食材</th><th>本次計點</th><th>累計</th><th>罰款</th><th>操作</th></tr>'+
+  rows.map(r=>'<tr><td>'+esc(abRoc(r.date))+'</td><td class="left">'+esc(r.payload?.content||r.payload?.ingredient||'')+'</td><td>'+(+r.payload?.points||0)+'</td><td>'+r.cum+'</td><td>'+fmt(+r.payload?.fine||0)+'</td><td><button onclick="abEdit(\''+r.id+'\')">編輯</button><button onclick="abDelete(\''+r.id+'\')">刪除</button></td></tr>').join('')+'</table>':'<p class="small">本學期尚無供餐異常登記。</p>';
+ renderAbnormalPrint()}
+function abEdit(id){const r=ABNORMAL.find(x=>x.id===id);if(r)abFill(r)}
+async function abDelete(id){if(!confirm('確定刪除這筆供餐異常登記？'))return;const{error}=await sb.from('lunch_abnormal').delete().eq('id',id);if(error){alert('刪除失敗：'+error.message);return}await loadAll()}
+async function saveAbnormal(){const date=$('abDate').value;if(!date){alert('請填發生／履約日期');return}
+ const row={school_year:AB_YEAR,semester:AB_SEM,date,payload:abFormData(),updated_at:new Date().toISOString()};
+ let q=AB_EDIT?sb.from('lunch_abnormal').update(row).eq('id',AB_EDIT):sb.from('lunch_abnormal').insert(row);
+ const{error}=await q;if(error){$('abMsg').textContent='儲存失敗：'+error.message+'（請先執行 schema.sql 新增 lunch_abnormal）';return}
+ await loadAll();$('abMsg').textContent='✅ 已儲存供餐異常登記'}
+function abCurrent(){const rows=abCum(abRows());const saved=rows.find(r=>r.id===AB_EDIT);
+ const p=abFormData(),date=$('abDate').value;const prior=sum(rows.filter(r=>r.id!==AB_EDIT&&String(r.date)<=String(date)),r=>+r.payload?.points||0);
+ return{school_year:AB_YEAR,semester:AB_SEM,date,payload:p,cum:prior+(+p.points||0)}}
+function abPhotosHtml(p){return (p.photos||[]).map(src=>'<img class="photo" src="'+src+'">').join('')}
+function abDefectForm(r,copy){const p=r.payload;return '<div class="abform abpage"><h2>'+r.school_year+' 學年度桃園市海湖國小聯合委外辦理學生午餐供應驗收瑕疵紀錄（第'+copy+'聯）</h2><table>'+
+ '<tr><td class="lb">履約日期</td><td>'+esc(abRoc(r.date))+'</td><td class="lb">廠商名稱</td><td>'+esc(p.vendor)+'</td><td class="lb">記點累計</td><td>'+r.cum+'</td></tr>'+
+ '<tr><td class="lb">供貨食材名稱、數量及貨源</td><td colspan="5">食材名稱：'+esc(p.ingredient)+'<br>貨　源：'+esc(p.source)+'<br>採購總量：'+esc(p.totalQty)+'<br>短缺量：'+esc(p.shortage)+'</td></tr>'+
+ '<tr><td class="lb">缺失事項</td><td colspan="5">'+abPhotosHtml(p)+AB_DEFECTS.map((d,i)=>((p.defects||[]).includes(i)?'☑':'□')+esc(d)+(i===8&&p.defectOther?'：'+esc(p.defectOther):'')+'<br>').join('')+(p.content?'異常內容：'+esc(p.content):'')+'</td></tr>'+
+ '<tr><td class="lb">處理方式</td><td colspan="5">'+(p.improve?'☑':'□')+'請國琳公司改善。<br>'+(p.penalty?'☑':'□')+'依契約違約記點處理，共記（ '+(+p.points||0)+' ）點，罰款新台幣 '+fmt(+p.fine||0)+' 元整。<br>'+(p.handlingOther?'☑':'□')+' 其他：'+esc(p.handlingOther)+'</td></tr>'+
+ '<tr><td class="lb">廠商簽收</td><td colspan="2" style="height:16mm"></td><td class="lb">驗收人員</td><td colspan="2"></td></tr>'+
+ '<tr><td class="lb">執行秘書</td><td colspan="2" style="height:16mm"></td><td class="lb">監廚人員</td><td colspan="2"></td></tr>'+
+ '<tr><td class="lb">主管單位</td><td colspan="2" style="height:16mm"></td><td class="lb">校　長</td><td colspan="2"></td></tr></table>'+
+ '<p>本通知單一式兩份，第一聯：廠商通知聯；第二聯：學校存查聯</p>'+MAKER_FOOT+'</div>'}
+function abHandleForm(r){const p=r.payload;return '<div class="abform abpage"><h2>海湖國民小學學校午餐異常處理單</h2><p>頻率：異常事件發生時　　午餐廠商：'+esc(p.vendor)+'</p><table>'+
+ '<tr><td class="lb">發生日期</td><td colspan="2"><b>'+esc(abRoc(r.date))+'</b></td></tr>'+
+ '<tr><td class="lb">照片</td><td colspan="2" style="min-height:55mm">'+abPhotosHtml(p)+'</td></tr>'+
+ '<tr><td class="lb">異常內容</td><td>'+esc(p.content)+'</td><td style="width:42mm">發現人：'+esc(p.finder)+'</td></tr>'+
+ '<tr><td class="lb">原因分析</td><td>'+esc(p.cause)+'</td><td>分析人：'+esc(p.analyzer)+'</td></tr>'+
+ '<tr><td class="lb">矯正或再發防止措施</td><td>'+esc(p.correction)+'</td><td>處理人：<br>'+esc(p.handler).replace(/\n/g,'<br>')+'</td></tr>'+
+ '<tr><td class="lb">再發防止措施確認及建議</td><td>'+esc(p.prevention)+'</td><td>確認人：<br>'+esc(p.confirmer).replace(/\n/g,'<br>')+'</td></tr></table>'+
+ '<div class="makerfoot"><div>午餐秘書：</div><img class="stampimg" src="stamp.png" alt="職章"><div>單位主管：＿＿＿＿</div><div>校長：＿＿＿＿</div></div></div>'}
+function abStatsForm(){const rows=abCum(abRows());return '<div class="abform abpage"><h2>'+AB_YEAR+' 學年度'+(AB_SEM==='upper'?'第一':'第二')+'學期桃園市海湖國小聯合委外辦理學生午餐供應驗收瑕疵紀錄統計表</h2><table>'+
+ '<tr><th style="width:28mm">日　期</th><th>缺失情形</th><th style="width:20mm">本次計點</th><th style="width:20mm">累計</th><th style="width:36mm">備　註</th></tr>'+
+ rows.map(r=>'<tr><td>'+esc(String(r.date).replace(/-/g,'.'))+'</td><td>'+esc(r.payload?.content||r.payload?.ingredient||'')+'</td><td>'+(+r.payload?.points||0)+'</td><td>'+r.cum+'</td><td>'+esc(r.payload?.note||'')+'</td></tr>').join('')+
+ Array.from({length:Math.max(0,10-rows.length)},()=>'<tr><td style="height:11mm">．　．</td><td></td><td></td><td></td><td></td></tr>').join('')+'</table>'+MAKER_FOOT+'</div>'}
+function renderAbnormalPrint(){if(!$('abPrint'))return;const r=abCurrent();
+ $('abPrint').innerHTML=abDefectForm(r,'一')+abDefectForm(r,'二')+abHandleForm(r)+abStatsForm()}
+function abPrint(kind){renderAbnormalPrint();const pages=[...$('abPrint').children];
+ pages.forEach((el,i)=>{el.style.display=(kind==='all'||(kind==='defect'&&i<2)||(kind==='handle'&&i===2)||(kind==='stats'&&i===3))?'':'none'});
+ document.body.className='ab-print-'+kind;window.print();setTimeout(()=>{document.body.className='';pages.forEach(el=>el.style.display='')},300)}
+async function exportAbnormalWord(){renderAbnormalPrint();let stamp='';try{const b=await(await fetch('stamp.png')).blob();stamp=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}catch(e){}
+ let html=$('abPrint').innerHTML.replace(/src="stamp\.png"/g,'src="'+stamp+'"');
+ const doc='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:10mm}body{font-family:"標楷體",serif}.abform{width:190mm}.abform h2{text-align:center}.abform table{width:100%;border-collapse:collapse;table-layout:fixed}.abform th,.abform td{border:1.5px solid #000;padding:8px;font-size:12pt;vertical-align:top}.abform td.lb{width:24mm;text-align:center;font-weight:bold}.abform img.photo{max-width:82mm;max-height:62mm}.stampimg{width:204px;height:60px}.abpage{page-break-after:always}</style></head><body>'+html+'</body></html>';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+doc],{type:'application/msword'}));a.download='海湖午餐供餐異常通報表-'+($('abDate').value||'')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function exportAbnormalExcel(){const r=abCurrent(),p=r.payload,rows=abCum(abRows());
+ if(typeof ExcelJS==='undefined'){alert('Excel 產出元件未載入');return}
+ const wb=new ExcelJS.Workbook();let stampId=null;try{const buf=await(await fetch('stamp.png')).arrayBuffer();stampId=wb.addImage({buffer:buf,extension:'png'})}catch(e){}
+ const add=(name,aoa,widths,photos)=>{const ws=wb.addWorksheet(name);ws.pageSetup={paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1};ws.columns=widths.map(w=>({width:w}));
+  aoa.forEach(row=>ws.addRow(row));ws.eachRow((row,rn)=>{row.eachCell(c=>{c.font={name:'標楷體',size:rn===1?15:12,bold:rn===1};c.alignment={vertical:'center',wrapText:true};c.border={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}}})});
+  ws.mergeCells(1,1,1,widths.length);const mi=aoa.findIndex(x=>String(x[0]||'').startsWith('製表人')||String(x[0]||'').startsWith('午餐秘書'));
+  if(stampId&&mi>=0)ws.addImage(stampId,{tl:{col:2,row:mi},ext:{width:204,height:60}});
+  (photos||[]).forEach((src,i)=>{try{const id=wb.addImage({base64:src.split(',')[1],extension:'jpeg'});ws.addImage(id,{tl:{col:1+i*2,row:4},ext:{width:220,height:165}})}catch(e){}});return ws};
+ const defect=copy=>[[''+r.school_year+' 學年度桃園市海湖國小聯合委外辦理學生午餐供應驗收瑕疵紀錄（第'+copy+'聯）'],
+  ['履約日期',abRoc(r.date),'廠商名稱',p.vendor,'記點累計',r.cum],
+  ['供貨食材名稱、數量及貨源','食材名稱：'+p.ingredient+'\n貨源：'+p.source+'\n採購總量：'+p.totalQty+'\n短缺量：'+p.shortage],
+  ['缺失事項',AB_DEFECTS.map((d,i)=>((p.defects||[]).includes(i)?'☑':'□')+d).join('\n')+(p.content?'\n異常內容：'+p.content:'')],
+  ['處理方式',(p.improve?'☑':'□')+'請國琳公司改善。\n'+(p.penalty?'☑':'□')+'依契約違約記點處理，共記（ '+(+p.points||0)+' ）點，罰款新台幣 '+fmt(+p.fine||0)+' 元整。\n'+(p.handlingOther?'☑':'□')+' 其他：'+p.handlingOther],
+  ['廠商簽收','','驗收人員',''],['執行秘書','','監廚人員',''],['主管單位','','校長',''],
+  ['本通知單一式兩份，第一聯：廠商通知聯；第二聯：學校存查聯'],['製表人：']];
+ add('瑕疵紀錄第一聯',defect('一'),[24,28,18,28,16,14],p.photos);
+ add('瑕疵紀錄第二聯',defect('二'),[24,28,18,28,16,14],p.photos);
+ add('異常處理單',[['海湖國民小學學校午餐異常處理單'],['頻率：異常事件發生時','午餐廠商：'+p.vendor],['發生日期',abRoc(r.date)],['照片',''],['異常內容',p.content,'發現人：'+p.finder],['原因分析',p.cause,'分析人：'+p.analyzer],['矯正或再發防止措施',p.correction,'處理人：'+p.handler],['再發防止措施確認及建議',p.prevention,'確認人：'+p.confirmer],['午餐秘書：','單位主管：','校長：']],[26,62,30],p.photos);
+ add('學期統計表',[[''+AB_YEAR+' 學年度'+(AB_SEM==='upper'?'第一':'第二')+'學期桃園市海湖國小聯合委外辦理學生午餐供應驗收瑕疵紀錄統計表'],['日期','缺失情形','本次計點','累計','備註'],
+  ...rows.map(x=>[String(x.date).replace(/-/g,'.'),x.payload?.content||x.payload?.ingredient||'',+x.payload?.points||0,x.cum,x.payload?.note||'']),['製表人：']],[18,70,14,14,30]);
+ const out=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='海湖午餐供餐異常-'+AB_YEAR+'學年度'+(AB_SEM==='upper'?'上':'下')+'學期.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
 
 init();
 </script></body></html>
