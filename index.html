@@ -366,10 +366,10 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 </div>
 <div class="card" id="mnTempCard"><h3 class="noprint">食物中心溫度表（雙面 2 週，A4 直式）</h3>
 <div class="toolbar noprint">正面週別 <select id="mnFront" onchange="renderMenuPrint()"></select> 背面週別 <select id="mnBack" onchange="renderMenuPrint()"></select>
-<button class="primary" onclick="mnPrint('temp')">🖨️ 一鍵列印雙面溫度表</button><button onclick="mnPrint('menu')">🖨️ 列印本週菜單</button></div><p class="small noprint">🖨️ 雙面列印設定：紙張選 <b>A4 直式</b>、勾選<b>雙面列印</b>、翻頁方式選<b>沿長邊翻轉</b>（左右翻頁，背面上下不顛倒）、縮放選實際大小 100%。正面一週、背面下一週，共 2 面 1 張；溫度欄空白可直接列印手填，不會被溫度未填擋住。印表機若不支援雙面，請先印奇數頁，再把紙翻面放回印偶數頁。</p><div id="mnTempPrint"></div></div>
-<div class="card" id="mnLogCard"><h3 class="noprint">廚房工作日誌（A4 雙面：1 日 2 面共 1 張，整週五日共 5 張）</h3>
-<div class="toolbar noprint">星期 <select id="mnLogDay" onchange="renderMenuPrint()"><option value="0">週一</option><option value="1">週二</option><option value="2">週三</option><option value="3">週四</option><option value="4">週五</option></select><button class="primary" onclick="mnPrint('log')">🖨️ 雙面列印今日日誌（P1＋P2）</button><button onclick="mnPrint('logweek')">🖨️ 雙面列印整週五日日誌（10 面／5 張）</button></div>
-<p class="small noprint">🖨️ 雙面列印設定：紙張選 <b>A4 直式</b>、勾選<b>雙面列印</b>、翻頁方式選<b>沿長邊翻轉</b>（左右翻頁，背面上下不顛倒）、縮放選實際大小 100%。每一天正面 P1/2 是日誌表、背面 P2/2 是食材進貨單與其他供貨證明黏貼處；整週五日依週一到週五共 10 面、5 張紙，不會把兩天印在同一張。印表機若不支援雙面，請先印奇數頁，再把紙翻面放回印偶數頁（翻面方向依印表機提示）。</p>
+<button class="primary" onclick="mnPrint('temp')">🖨️ 一鍵列印雙面溫度表</button><button onclick="mnPrint('menu')">🖨️ 列印本週菜單</button></div><p class="small noprint">🖨️ 雙面列印設定：紙張選 <b>A4 直式</b>、勾選<b>雙面列印</b>、翻頁方式選<b>沿長邊翻轉</b>（左右翻頁，背面上下不顛倒）、縮放選實際大小 100%。正面一週、背面下一週，共 2 面 1 張；菜單空白的放假／未供餐日不列入溫度表，其餘日期照常；溫度欄空白可直接列印手填，不會被溫度未填擋住。印表機若不支援雙面，請先印奇數頁，再把紙翻面放回印偶數頁。</p><div id="mnTempPrint"></div></div>
+<div class="card" id="mnLogCard"><h3 class="noprint">廚房工作日誌（A4 雙面：1 日 2 面共 1 張，空白假日自動跳過不印）</h3>
+<div class="toolbar noprint">星期 <select id="mnLogDay" onchange="renderMenuPrint()"><option value="0">週一</option><option value="1">週二</option><option value="2">週三</option><option value="3">週四</option><option value="4">週五</option></select><button class="primary" onclick="mnPrint('log')">🖨️ 雙面列印今日日誌（P1＋P2）</button><button onclick="mnPrint('logweek')">🖨️ 雙面列印整週日誌（空白假日跳過）</button></div>
+<p class="small noprint">🖨️ 雙面列印設定：紙張選 <b>A4 直式</b>、勾選<b>雙面列印</b>、翻頁方式選<b>沿長邊翻轉</b>（左右翻頁，背面上下不顛倒）、縮放選實際大小 100%。每一天正面 P1/2 是日誌表、背面 P2/2 是食材進貨單與其他供貨證明黏貼處；整週依週一到週五列印，菜單空白的放假／未供餐日自動跳過不印（例如週五放假只印週一到週四共 8 面、4 張），不會把兩天印在同一張。印表機若不支援雙面，請先印奇數頁，再把紙翻面放回印偶數頁（翻面方向依印表機提示）。</p>
 <div id="mnLogPrint"></div></div></section>
 <section id="t-abnormal" class="hide"><div class="card noprint">
 <h3>午餐供餐異常登記／通報（驗收瑕疵紀錄＋異常處理單）</h3>
@@ -2358,6 +2358,12 @@ function mnBlankDay(monday,i){return{date:monday?mnAddDays(monday,i):'',people:'
 function mnDaysOf(row){const p=row?.payload||{};const monday=row?.monday||p.monday||'';
  return [0,1,2,3,4].map(i=>({...mnBlankDay(monday,i),...((p.days||[])[i]||{}),date:((p.days||[])[i]?.date)||(monday?mnAddDays(monday,i):'')}))}
 function mnServingDays(days){return days.filter(d=>String(d.main||'').trim()).length}
+// 放假／未供餐空白日：五類菜名與食材明細全空白（人數／水果等不算供餐）；列印時跳過不印
+function mnIsBlankDay(d){return !MN_CATS.some(c=>String(d?.[c[0]]||'').trim())
+ &&!(d?.ingredients||[]).some(x=>(x||[]).some(v=>String(v||'').trim()))}
+// 要列印的日索引：跳過空白假日；整週全空白時回傳全部（保留印空白表手填用途，呼叫端另行判斷）
+function mnPrintDayIdx(days){const idx=days.map((d,i)=>i).filter(i=>!mnIsBlankDay(days[i]));
+ return idx.length?idx:days.map((d,i)=>i)}
 function mnStatsOf(rows){const weeks=rows.length,days=sum(rows,r=>mnServingDays(mnDaysOf(r)));
  return{weeks,days,dishes:days*4,holidays:weeks*5-days}}
 
@@ -2394,7 +2400,14 @@ async function mnResetSemester(){const rows=mnWeeks();if(!rows.length){alert('�
 function mnPrint(kind){mnValidateTemps();
  // 溫度表常印空白表手填溫度，溫度未填／異常只在畫面提醒（mnTempWarn），列印不可跳確認視窗擋住
  // （先前按取消即完全不列印，使用者反映溫度表無法列印）；日誌／菜單同樣直接列印。
- if(kind==='logweek'){$('mnLogPrint').innerHTML=[0,1,2,3,4].map(i=>mnLogHtml(i)).join('');kind='log'}
+ if(kind==='logweek'){const days=mnDaysOf(mnCurrent()),idx=days.map((d,i)=>i).filter(i=>!mnIsBlankDay(days[i]));
+  if(!idx.length){alert('本週五日菜單皆為空白（放假／未供餐），沒有可列印的廚房工作日誌。');return}
+  $('mnLogPrint').innerHTML=idx.map(i=>mnLogHtml(i)).join('');kind='log'}
+ else if(kind==='log'){const days=mnDaysOf(mnCurrent()),i=+$('mnLogDay').value||0;
+  // 選到空白假日且本週有供餐日：不列印；整週全空白則保留印空白日誌手填
+  if(mnIsBlankDay(days[i])&&days.some(d=>!mnIsBlankDay(d))){
+   alert('週'+'一二三四五'[i]+'菜單空白（放假／未供餐），不列印廚房工作日誌。');return}
+  renderMenuPrint()}
  else renderMenuPrint();
  document.body.classList.add('mn-print-'+kind);
  const pst=document.createElement('style');pst.id='mnPageStyle';pst.textContent='@page{size:A4 portrait;margin:0}';document.head.appendChild(pst);
@@ -2469,12 +2482,13 @@ async function saveMenuWeek(){
 }
 function mnTempTable(week){
  const row=mnWeeks().find(r=>r.week_no===week),days=mnDaysOf(row),vendor=row?.payload?.vendor||$('mnVendor')?.value||'國琳有限公司';
+ const shown=mnPrintDayIdx(days); // 空白假日不列入溫度表（整週全空白保留空白表手填）
  const mon=row?.monday||'';const[y,m]=mon?mon.split('-').map(Number):[0,0];
  return `<div class="mntemppage"><h2 style="text-align:center">${esc(vendor)}</h2><h3 style="text-align:center">食物中心溫度紀錄表</h3>
  <p>${mon?(y-1911)+' 年 '+m+' 月（第'+String(week).padStart(2,'0')+'週）':'第'+String(week).padStart(2,'0')+'週'}　學校：海湖國小</p>
  <table><colgroup><col style="width:18mm"><col style="width:62mm"><col style="width:32mm"><col style="width:26mm"><col style="width:26mm"><col style="width:26mm"></colgroup><tr><th>日期</th><th>菜餚名稱</th><th>食物中心溫度(℃)</th><th>監測者</th><th>校方人員</th><th>備註</th></tr>`
- +days.map((d,i)=>MN_TEMP_CATS.map((c,j)=>`<tr>${j===0?`<td rowspan="4">${mon?mnRoc(d.date).split('/').slice(1).join('/')+'<br>('+['一','二','三','四','五'][i]+')':''}</td>`:''}<td>${esc(d[c[0]])}</td><td>${d[c[0]]?esc(d.temps?.[c[0]]??'')+' ℃':''}</td>${j===0?`<td rowspan="4">${esc(d.monitor)}</td><td rowspan="4">${esc(d.school)}</td><td rowspan="4">${esc(d.note)}</td>`:''}</tr>`).join('')).join('')
- +`</table><p class="small">備註：1. 每日菜餚於起鍋前先測量食物中心溫度，確認烹煮的食物中心溫度是否有達標準，蔬菜類 75℃ 以上，肉類食物 85℃ 以上。<br>2. 遇國定假日、停課或未供餐日，該日菜名自動留白。</p></div>`;
+ +shown.map(i=>{const d=days[i];return MN_TEMP_CATS.map((c,j)=>`<tr>${j===0?`<td rowspan="4">${mon?mnRoc(d.date).split('/').slice(1).join('/')+'<br>('+['一','二','三','四','五'][i]+')':''}</td>`:''}<td>${esc(d[c[0]])}</td><td>${d[c[0]]?esc(d.temps?.[c[0]]??'')+' ℃':''}</td>${j===0?`<td rowspan="4">${esc(d.monitor)}</td><td rowspan="4">${esc(d.school)}</td><td rowspan="4">${esc(d.note)}</td>`:''}</tr>`).join('')}).join('')
+ +`</table><p class="small">備註：1. 每日菜餚於起鍋前先測量食物中心溫度，確認烹煮的食物中心溫度是否有達標準，蔬菜類 75℃ 以上，肉類食物 85℃ 以上。<br>2. 遇國定假日、停課或未供餐日（菜單空白），該日不列入本表。</p></div>`;
 }
 function mnLogHtml(i){
  const cur=mnCurrent(),days=mnDaysOf(cur),d=days[i]||{};
@@ -2672,13 +2686,13 @@ function exportMenuExcel(){
   ...rows.map(r=>{const d=mnDaysOf(r);return['第'+String(r.week_no).padStart(2,'0')+'週',mnRoc(r.monday),
    ...d.flatMap(x=>[x.main,x.side,x.green,x.soup]),mnRoc(r.monday)+' ~ '+mnRoc(mnAddDays(r.monday,4)),mnServingDays(d)]})]);
  [ +$('mnFront').value||MN_WEEK, +$('mnBack').value||MN_WEEK ].forEach((week,idx)=>{
-  const row=rows.find(r=>r.week_no===week),days=mnDaysOf(row);
+  const row=rows.find(r=>r.week_no===week),days=mnDaysOf(row),shown=mnPrintDayIdx(days);
   const tws=add(idx?'03_溫度表背面':'03_溫度表正面',[['食物中心溫度紀錄表'],['第'+week+'週','學校：海湖國小'],
    ['日期','菜餚名稱','食物中心溫度(℃)','監測者','校方人員','備註'],
-   ...days.flatMap((d,i)=>MN_TEMP_CATS.map(c=>[mnRoc(d.date),d[c[0]],d.temps?.[c[0]]??'',d.monitor,d.school,d.note])),
-   ['備註：蔬菜類 75℃ 以上，肉類食物 85℃ 以上；假日菜名留白。']],[14,30,20,16,16,22]);
-  // 溫度表 Excel 同步 A4 直式滿版：列高放大填滿整頁、fitToHeight=1 不留大片空白
-  tws['!rows']=[{hpt:30},{hpt:24},{hpt:34},...Array.from({length:20},()=>({hpt:36})),{hpt:40}];
+   ...shown.flatMap(i=>{const d=days[i];return MN_TEMP_CATS.map(c=>[mnRoc(d.date),d[c[0]],d.temps?.[c[0]]??'',d.monitor,d.school,d.note])}),
+   ['備註：蔬菜類 75℃ 以上，肉類食物 85℃ 以上；空白假日不列入本表。']],[14,30,20,16,16,22]);
+  // 溫度表 Excel 同步 A4 直式滿版：列高放大填滿整頁、fitToHeight=1 不留大片空白（跳過空白假日後列數隨之減少，fitToHeight 自動撐滿）
+  tws['!rows']=[{hpt:30},{hpt:24},{hpt:34},...Array.from({length:shown.length*4},()=>({hpt:36})),{hpt:40}];
   tws['!pageSetup']={paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1};
   tws['!margins']={left:.25,right:.25,top:.3,bottom:.3,header:0,footer:0};});
  const cur=mnCurrent(),days=mnDaysOf(cur),li=+$('mnLogDay').value||0,ld=days[li]||{};
