@@ -114,15 +114,16 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
   body.mn-print-log #mnLogCard,body.mn-print-temp #mnTempCard,body.mn-print-menu #mnMainCard{display:block!important}
   body[class*="mn-print-"] #t-menu{display:block!important}
   /* 食物中心溫度表 A4 直式滿版：一週一面填滿整張（原表高約187mm、下方留白約110mm） */
-  body.mn-print-temp .mntemppage{page-break-after:always;break-after:page;width:198mm;height:296mm;margin:0 auto;padding:6mm 0 5mm;box-sizing:border-box;display:flex;flex-direction:column}
+  body.mn-print-temp .mntemppage{page-break-after:always;break-after:page;break-inside:avoid;page-break-inside:avoid;width:198mm;height:293mm;max-height:293mm;margin:0 auto;padding:5mm 0 4mm;box-sizing:border-box;display:flex;flex-direction:column}
   body.mn-print-temp .mntemppage:last-child{page-break-after:auto;break-after:auto}
-  body.mn-print-temp #mnTempPrint table{table-layout:fixed;width:100%;flex:1}
-  body.mn-print-temp #mnTempPrint th,body.mn-print-temp #mnTempPrint td{padding:2px 5px;font-size:12.5pt;line-height:1.3;border:1.5px solid #000;vertical-align:middle}
-  body.mn-print-temp #mnTempPrint th{height:11mm;font-size:13pt}
-  body.mn-print-temp #mnTempPrint td{height:11.3mm}
+  body.mn-print-temp #mnTempPrint table{table-layout:fixed;width:100%;flex:1 1 auto;min-height:0}
+  body.mn-print-temp #mnTempPrint th,body.mn-print-temp #mnTempPrint td{box-sizing:border-box;padding:1px 5px;font-size:12pt;line-height:1.3;border:1.5px solid #000;vertical-align:middle}
+  body.mn-print-temp #mnTempPrint th{height:10mm;font-size:12.5pt}
+  body.mn-print-temp #mnTempPrint td{height:10.2mm}
   body.mn-print-temp .mntemppage h2{font-size:19pt;margin:1px 0;line-height:1.25}
   body.mn-print-temp .mntemppage h3{font-size:17pt;margin:1px 0;line-height:1.25}
   body.mn-print-temp .mntemppage p{margin:3px 0;font-size:12.5pt;line-height:1.35}
+  body.mn-print-temp .mntemppage h2,body.mn-print-temp .mntemppage h3,body.mn-print-temp .mntemppage p{flex:0 0 auto}
   body.mn-print-temp .mntemppage p.small{font-size:11.5pt;margin-top:4px}
   body[class*="mn-print-"] #t-menu table{white-space:normal;word-break:break-word}
   body.mn-print-log .mnlogpage{page-break-after:always;break-after:page;margin:0 auto;width:196mm}
