@@ -24,7 +24,7 @@ h3{color:#0b6e8c}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center
 .stat{display:inline-block;background:#e6f4ec;border-radius:10px;padding:8px 14px;margin:4px;font-size:17px}
 .stat b{font-size:24px;color:#0b6e8c}
 .makerfoot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px;font-size:17px}
-.stampimg{width:204px;height:60px;object-fit:contain}
+.stampimg{width:2.8cm;height:0.7cm;object-fit:contain}
 /* ===== A3 公告版 ===== */
 #a3wrap{overflow:auto}
 #a3{width:1580px;background:#fff;margin:0 auto;padding:26px 30px;box-sizing:border-box;color:#10222e}
@@ -85,6 +85,10 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
   main{padding:0}.card{box-shadow:none;margin:0;padding:0;overflow:visible}
   #a3wrap,#kitchenwrap{overflow:visible}#a3,#kitchen{width:100%;padding:0}
   body.mn-print-temp #t-menu>*:not(#mnTempCard),body.mn-print-log #t-menu>*:not(#mnLogCard),body.mn-print-menu #t-menu>*:not(#mnMainCard){display:none!important}
+  body[class*="mn-print-"] main>section:not(#t-menu){display:none!important}
+  body.mn-print-log #mnLogCard,body.mn-print-temp #mnTempCard,body.mn-print-menu #mnMainCard{display:block!important}
+  body[class*="mn-print-"] #t-menu table{white-space:normal;word-break:break-word}
+  body.mn-print-log #mnLogPrint table{table-layout:fixed}
   body.mn-print-menu #mnMainCard .noprint{display:none!important}
   body[class*="mn-print-"] #t-menu{page:a4port;width:190mm;margin:0 auto}
   body[class*="mn-print-"] #t-menu table{width:100%;font-size:11pt;table-layout:auto}
@@ -631,10 +635,10 @@ async function downloadAOAWithStamp(aoa,sheetName,fileName,colWidths){
    cell.alignment={vertical:'center',wrapText:true};
    if(typeof cell.value==='number')cell.numFmt='#,##0';})});
  const makerIdx=aoa.findIndex(r=>String(r[0]||'').startsWith('製表人'));
- if(makerIdx>=0){ws.getRow(makerIdx+1).height=48;
+ if(makerIdx>=0){ws.getRow(makerIdx+1).height=28;
   try{const buf=await(await fetch('stamp.png')).arrayBuffer();
    const imgId=wb.addImage({buffer:buf,extension:'png'});
-   ws.addImage(imgId,{tl:{col:3,row:makerIdx},ext:{width:204,height:60}});}
+   ws.addImage(imgId,{tl:{col:3,row:makerIdx},ext:{width:106,height:26}});}
   catch(e){console.warn('職章圖載入失敗，匯出不含職章',e)}}
  const out=await wb.xlsx.writeBuffer();
  const a=document.createElement('a');
@@ -1741,7 +1745,7 @@ async function exportGuidanceExcel(){
   ws.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
  try{const buf=await(await fetch('stamp.png')).arrayBuffer();
   const img=wb.addImage({buffer:buf,extension:'png'});
-  wb.getWorksheet('正式發放清冊').addImage(img,{tl:{col:1.2,row:roster.length-1},ext:{width:204,height:60}})}catch(e){}
+  wb.getWorksheet('正式發放清冊').getRow(roster.length).height=28;wb.getWorksheet('正式發放清冊').addImage(img,{tl:{col:1.2,row:roster.length-1},ext:{width:106,height:26}})}catch(e){}
  const out=await wb.xlsx.writeBuffer();
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],
   {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
@@ -2299,10 +2303,15 @@ async function mnResetSemester(){const rows=mnWeeks();if(!rows.length){alert('�
  const{error}=await sb.from('lunch_menu').delete().eq('school_year',MN_YEAR).eq('semester',MN_SEM);
  if(error){alert('清空失敗：'+error.message);return} MN_WEEK=1;await loadAll();$('mnMsg').textContent='✅ 已清空，可開始貼上新學期菜單'}
 function mnPrint(kind){const iss=mnValidateTemps();
- if(iss.length&&!confirm('溫度異常提醒：\n'+iss.join('\n')+'\n仍要列印嗎？'))return;
+ // 廚房工作日誌／本週菜單不含溫度欄，不可被溫度未填的確認視窗擋住列印；僅溫度表列印前提醒
+ if(kind==='temp'&&iss.length&&!confirm('溫度異常提醒：\n'+iss.join('\n')+'\n仍要列印嗎？'))return;
  if(kind==='logweek'){$('mnLogPrint').innerHTML=[0,1,2,3,4].map(i=>{const old=$('mnLogDay').value;$('mnLogDay').value=i;renderMenuPrint();const h=$('mnLogPrint').innerHTML;$('mnLogDay').value=old;return '<div style="page-break-after:always">'+h+'</div>'}).join('');kind='log'}
- document.body.classList.add('mn-print-'+kind);window.print();
- setTimeout(()=>{document.body.classList.remove('mn-print-'+kind);renderMenuPrint()},500)}
+ else renderMenuPrint();
+ document.body.classList.add('mn-print-'+kind);
+ // 列印預覽是非同步產生，太早移除列印樣式會印成空白／整頁；等 afterprint 才還原（60 秒保底）
+ let done=false;const cleanup=()=>{if(done)return;done=true;document.body.classList.remove('mn-print-'+kind);renderMenuPrint()};
+ window.addEventListener('afterprint',cleanup,{once:true});setTimeout(cleanup,60000);
+ window.print()}
 function mnPasteParse(){const t=$('mnPaste').value;if(!t.trim()){alert('請先貼上菜單');return}
  const wk=mnWeekFromText(t);if(wk>=1&&wk<=22){MN_WEEK=wk;MN_TOUCHED=true}
  const dm=t.match(/(\d{2,4})[\/-](\d{1,2})[\/-](\d{1,2})/);
@@ -2646,7 +2655,7 @@ function abPrint(kind){renderAbnormalPrint();const pages=[...$('abPrint').childr
 async function exportAbnormalWord(){renderAbnormalPrint();
  let html=$('abPrint').innerHTML;
  for(const ph of abNormPhotos(abCurrent().payload.photos)){if(ph.boxes&&ph.boxes.length){const burned=await abBurnBoxes(ph);html=html.split(ph.src).join(burned)}}
- const doc='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:10mm}body{font-family:"標楷體",serif}.abform{width:190mm}.abform h2{text-align:center}.abform table{width:100%;border-collapse:collapse;table-layout:fixed}.abform th,.abform td{border:1.5px solid #000;padding:8px;font-size:12pt;vertical-align:top}.abform td.lb{width:24mm;text-align:center;font-weight:bold}.abform img.photo{width:auto;max-width:100%;max-height:62mm}.abphotowrap{position:relative;display:inline-block;line-height:0}.abredbox{position:absolute;border:3px solid #e60000;box-sizing:border-box}.abform table.photogrid{border:none}.abform table.photogrid td{border:none;padding:4px;text-align:center}.photocap{font-size:10.5pt;text-align:center}.abpage{page-break-after:always}</style></head><body>'+html+'</body></html>';
+ const doc='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:10mm}body{font-family:"標楷體",serif}.abform{width:190mm}.abform h2{text-align:center}.abform table{width:100%;border-collapse:collapse;table-layout:fixed}.abform th,.abform td{border:1.5px solid #000;padding:8px;font-size:12pt;vertical-align:top}.abform td.lb{width:24mm;text-align:center;font-weight:bold}.abform img.photo{width:auto;max-width:100%;max-height:62mm}.abphotowrap{position:relative;display:inline-block;line-height:0}.abredbox{position:absolute;border:3px solid #e60000;box-sizing:border-box}.abform table.photogrid{border:none}.abform table.photogrid td{border:none;padding:4px;text-align:center}.photocap{font-size:10.5pt;text-align:center}.abpage{page-break-after:always}.stampimg{width:2.8cm;height:0.7cm}</style></head><body>'+html+'</body></html>';
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+doc],{type:'application/msword'}));a.download='海湖午餐供餐異常通報表-'+($('abDate').value||'')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 async function exportAbnormalExcel(){const r=abCurrent(),p=r.payload,rows=abCum(abRows());
  if(typeof ExcelJS==='undefined'){alert('Excel 產出元件未載入');return}
