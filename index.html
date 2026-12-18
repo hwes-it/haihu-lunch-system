@@ -68,32 +68,36 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 #kitchen tr.actual td.rowlb{font-size:27px;color:#d40000;background:#ffe9a8}
 #kitchen .kfoot{margin-top:16px;display:flex;justify-content:space-between;gap:16px;font-size:21px;font-weight:800;color:#234}
 #kitchen .kfoot .alloc{color:#d40000}
-@page a3land{size:A3 landscape;margin:8mm}
-@page a4land{size:A4 landscape;margin:10mm}
-@page a4port{size:A4 portrait;margin:10mm}
+@page a3land{size:A3 landscape;margin:0}
+@page a4land{size:A4 landscape;margin:0}
+@page a4port{size:A4 portrait;margin:0}
 #t-a3,#t-kitchen{page:a3land}
 #t-overview,#t-daily,#t-reports,#t-cashier,#t-fuel,#t-overtime,#t-budget,#t-guidance{page:a4land}
 #t-menu,#t-abnormal{page:a4port}
 .abform{width:190mm;margin:0 auto;color:#000}.abform h2{text-align:center;font-size:17pt;margin:6px 0}.abform table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:normal}.abform th,.abform td{border:1.5px solid #000;padding:8px;font-size:12pt;text-align:left;vertical-align:top}.abform td.lb{width:24mm;text-align:center;font-weight:900}.abform img.photo{width:auto;max-width:100%;height:auto;max-height:62mm;display:block;margin:0 auto}.abphotowrap{position:relative;display:inline-block;line-height:0;max-width:100%}.abredbox{position:absolute;border:3px solid #e60000;box-sizing:border-box;pointer-events:none;z-index:2}.abprintbar{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 14px;padding:12px;background:#fff4e5;border:2px solid #e67e22;border-radius:12px}.abprintbar button{font-size:18px;font-weight:900;padding:14px 22px;border-radius:10px;cursor:pointer}.abprintbar .abprintlabel{font-size:18px;font-weight:900;align-self:center}.abform table.photogrid{border:none}.abform table.photogrid td{border:none;padding:2mm;text-align:center;vertical-align:top}.abform .photocap{font-size:10.5pt;text-align:center;margin-top:1mm}.abcheck{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;margin:4px 0;border:1px solid #cfe3ee;border-radius:10px;background:#f7fbfd;cursor:pointer;line-height:1.5}.abcheck input{width:22px;height:22px;flex:0 0 auto;margin-top:1px;accent-color:#0b7fab;cursor:pointer}.abcheck:has(input:checked){background:#e3f4fb;border-color:#0b7fab;font-weight:700}.abcheck.inline{display:inline-flex;align-items:center;margin:2px}.abperson{display:inline-flex;gap:2px;vertical-align:middle}.abphotoed{display:inline-block;vertical-align:top;margin:6px;padding:8px;border:1px solid #bcd;border-radius:10px;background:#f7fbfd;width:230px}.abphotoed .abphotowrap{cursor:crosshair;touch-action:none;background:#fff}.abphotoed img{width:auto;max-width:100%;height:auto;max-height:220px;display:block}.abphotoed input{width:100%;margin:4px 0}.abphotoed button{margin:2px}.abpage{page-break-after:always}
-.mnlogpage{width:190mm;margin:0 auto 14px;color:#000;background:#fff;font-family:"標楷體","DFKai-SB","Microsoft JhengHei",serif}
+.mnlogpage{page:a4port;width:188mm;box-sizing:border-box;margin:0 auto 14px;color:#000;background:#fff;font-family:"標楷體","DFKai-SB","Microsoft JhengHei",serif}
 .mnlogpage table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:normal}
-.mnlogpage th,.mnlogpage td{border:1.5px solid #000;padding:2px 4px;text-align:center;vertical-align:middle;font-size:11pt;line-height:1.25;background:#fff;color:#000}
-.mnlogpage .lgtitle{font-size:16pt;font-weight:900;text-align:center;letter-spacing:1px;padding:2px 0}
-.mnlogpage .lgdate{font-size:13pt;font-weight:700;text-align:center;padding:1px 0 4px}
+.mnlogpage th,.mnlogpage td{border:1.5px solid #000;padding:1px 3px;text-align:center;vertical-align:middle;font-size:10.5pt;line-height:1.2;background:#fff;color:#000}
+.mnlogpage .lgtitle{font-size:14.5pt;font-weight:900;text-align:center;letter-spacing:1px;padding:2px 0}
+.mnlogpage .lgdate{font-size:12pt;font-weight:700;text-align:center;padding:0 0 3px}
 .mnlogpage .lghead th{background:#eef3f6;font-weight:900}
 .mnlogpage td.lgcat{font-weight:900;font-size:12pt}
 .mnlogpage td.lgdish{font-weight:900}
-.mnlogpage td.lgcheck{text-align:left;vertical-align:top;padding:5px 7px}
-.mnlogpage td.lgsign{text-align:left;font-size:12pt;padding:6px 8px}
-.mnlogpage .pastebox{border:1.5px solid #000;height:128mm;padding:8px;box-sizing:border-box;font-size:14pt;font-weight:900;text-align:center}
-.mnlogpage .pastebox2{height:124mm;border-top:0}
+.mnlogpage td.lgcheck{text-align:left;vertical-align:top;padding:3px 5px}
+.mnlogpage td.lgsign{text-align:left;font-size:11.5pt;padding:4px 6px}
+.mnlogpage .pastebox{border:1.5px solid #000;height:116mm;padding:8px;box-sizing:border-box;font-size:14pt;font-weight:900;text-align:center}
+.mnlogpage .pastebox2{height:112mm;border-top:0}
 .mn-bad{background:#ffd7d7!important;border:2px solid #d40000!important}
 .mn-miss{background:#fff3b0!important}
 .mn-ok{background:#dff5e3!important}
 .otbar{height:14px;background:#e3eef5;border-radius:7px;overflow:hidden;min-width:160px}.otbar i{display:block;height:100%;background:linear-gradient(90deg,#0b6e8c,#1e9e7a)}.otbar.over i{background:#d40000}
 @media print{
-  @page{size:A3 landscape;margin:8mm}
-  body{background:#fff}header,nav,.noprint{display:none!important}
+  @page{size:A3 landscape;margin:0}
+  body{background:#fff}header,nav,.noprint,button,.toolbar{display:none!important}
+  #t-overview,#t-daily,#t-reports,#t-cashier,#t-fuel,#t-overtime,#t-budget,#t-guidance,#t-bread,#t-base,#t-staff,#t-import{padding:7mm;box-sizing:border-box}
+  body.mn-print-log .mnlogpage,body.mn-print-temp .mntemppage{padding-top:6mm;box-sizing:border-box}
+  body.mn-print-menu #mnMainCard{padding:7mm!important;box-sizing:border-box}
+  body[class*="ab-print-"] #t-abnormal{padding-top:6mm;box-sizing:border-box}
   main{padding:0}.card{box-shadow:none;margin:0;padding:0;overflow:visible}
   #a3wrap,#kitchenwrap{overflow:visible}#a3,#kitchen{width:100%;padding:0}
   body.mn-print-temp #t-menu>*:not(#mnTempCard),body.mn-print-log #t-menu>*:not(#mnLogCard),body.mn-print-menu #t-menu>*:not(#mnMainCard){display:none!important}
@@ -108,15 +112,17 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
   body.mn-print-temp .mntemppage h3{font-size:13pt;margin:2px 0}
   body.mn-print-temp .mntemppage p{margin:4px 0;font-size:11pt}
   body[class*="mn-print-"] #t-menu table{white-space:normal;word-break:break-word}
-  body.mn-print-log .mnlogpage{page-break-after:always;break-after:page;margin:0 auto;width:190mm}
+  body.mn-print-log .mnlogpage{page-break-after:always;break-after:page;margin:0 auto;width:188mm}
   body.mn-print-log .mnlogpage:last-child{page-break-after:auto;break-after:auto}
   body.mn-print-log #mnLogPrint table{table-layout:fixed;width:100%}
-  body.mn-print-log #mnLogPrint th,body.mn-print-log #mnLogPrint td{padding:2px 4px;font-size:11pt;line-height:1.25;border:1.5px solid #000}
-  body.mn-print-log #mnLogPrint td.lgcheck{padding:5px 7px}
+  body.mn-print-log #mnLogPrint th,body.mn-print-log #mnLogPrint td{padding:1px 3px;font-size:10.5pt;line-height:1.2;border:1.5px solid #000}
+  body.mn-print-log #mnLogPrint td.lgcheck{padding:3px 5px}
   body.mn-print-menu #mnMainCard .noprint{display:none!important}
   body[class*="mn-print-"] #t-menu{page:a4port;width:auto;margin:0}
   body[class*="mn-print-"] #t-menu table{width:100%;font-size:11pt;table-layout:auto}
   body[class*="mn-print-"] #t-menu h2{font-size:16pt}body[class*="mn-print-"] #t-menu h3{font-size:14pt}
+  body.mn-print-log #mnLogPrint table{table-layout:fixed!important;width:100%!important}
+  body.mn-print-log #mnLogCard{padding:0!important;margin:0!important;overflow:visible!important}
   body[class*="ab-print-"] #t-abnormal>*:not(#abPrintCard){display:none!important}
   body[class*="ab-print-"] #t-abnormal{page:a4port;width:190mm;margin:0 auto}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -2333,8 +2339,9 @@ function mnPrint(kind){mnValidateTemps();
  if(kind==='logweek'){$('mnLogPrint').innerHTML=[0,1,2,3,4].map(i=>mnLogHtml(i)).join('');kind='log'}
  else renderMenuPrint();
  document.body.classList.add('mn-print-'+kind);
+ const pst=document.createElement('style');pst.id='mnPageStyle';pst.textContent='@page{size:A4 portrait;margin:0}';document.head.appendChild(pst);
  // 列印預覽是非同步產生，太早移除列印樣式會印成空白／整頁；等 afterprint 才還原（60 秒保底）
- let done=false;const cleanup=()=>{if(done)return;done=true;document.body.classList.remove('mn-print-'+kind);renderMenuPrint()};
+ let done=false;const cleanup=()=>{if(done)return;done=true;document.body.classList.remove('mn-print-'+kind);pst.remove();renderMenuPrint()};
  window.addEventListener('afterprint',cleanup,{once:true});setTimeout(cleanup,60000);
  window.print()}
 function mnPasteParse(){const t=$('mnPaste').value;if(!t.trim()){alert('請先貼上菜單');return}
@@ -2440,7 +2447,7 @@ function mnLogHtml(i){
   [21,2,'器具清潔：□良好　□尚可　□待改進'],
   [23,2,'其他：'+esc(d.checks||'')]];
  const checkAt={};checks.forEach(c=>checkAt[c[0]]=c);
- const rowH='height:7.6mm';
+ const rowH='height:6.7mm';
  let body='';
  left.forEach((x,r)=>{
   body+='<tr style="'+rowH+'">'
@@ -2455,14 +2462,14 @@ function mnLogHtml(i){
   body+='</tr>'});
  const nut=String(d.nutrition||'').trim();
  const p1=`<div class="mnlogpage"><div class="lgtitle">${title}　P1/2</div><div class="lgdate">${datestr}</div>
- <table><colgroup><col style="width:9mm"><col style="width:23mm"><col style="width:21mm"><col style="width:14mm"><col style="width:15mm"><col style="width:25mm"><col style="width:45mm"><col style="width:19mm"><col style="width:19mm"></colgroup>
- <tr class="lghead" style="height:8mm"><th colspan="5">當日菜單與食材明細</th><th colspan="4">實際用餐人數共　${esc(d.people||'　　　')}　人</th></tr>
- <tr class="lghead" style="height:7mm"><th>類別</th><th>菜名</th><th>配料</th><th>用量</th><th>廠商</th><th colspan="4">廚房作業與食材驗收檢核紀錄</th></tr>
+ <table><colgroup><col style="width:9mm"><col style="width:23mm"><col style="width:21mm"><col style="width:14mm"><col style="width:15mm"><col style="width:25mm"><col style="width:43mm"><col style="width:19mm"><col style="width:19mm"></colgroup>
+ <tr class="lghead" style="height:6.5mm"><th colspan="5">當日菜單與食材明細</th><th colspan="4">實際用餐人數共　${esc(d.people||'　　　')}　人</th></tr>
+ <tr class="lghead" style="height:6mm"><th>類別</th><th>菜名</th><th>配料</th><th>用量</th><th>廠商</th><th colspan="4">廚房作業與食材驗收檢核紀錄</th></tr>
  ${body}
  <tr style="${rowH}"><td style="font-weight:900">水果</td><td colspan="4" style="font-weight:900">${esc(d.fruit||'')}</td><td rowspan="3"></td><td rowspan="3">□合格<br>□不合格</td><td rowspan="3">□合格<br>□不合格</td></tr>
  <tr style="${rowH}"><td style="font-weight:900">營養</td><td colspan="4">全穀／豆魚／蔬菜／水果／油脂／熱量</td></tr>
  <tr style="${rowH}"><td style="font-weight:900">數值</td><td colspan="4">${esc(nut)}</td></tr>
- <tr style="height:11mm"><td class="lgsign" colspan="3">監廚人員：</td><td class="lgsign" colspan="3">午餐秘書：<img class="stampimg" src="stamp.png" alt="職章：午餐秘書黃啟瑞"></td><td class="lgsign" colspan="3">學務主任：　　　　　　校長：</td></tr>
+ <tr style="height:9.5mm"><td class="lgsign" colspan="3">監廚人員：</td><td class="lgsign" colspan="3">午餐秘書：<img class="stampimg" src="stamp.png" alt="職章：午餐秘書黃啟瑞"></td><td class="lgsign" colspan="3">學務主任：　　　　　　校長：</td></tr>
  </table></div>`;
  const p2=`<div class="mnlogpage"><div class="lgtitle">${title}　P2/2</div>
  <div class="pastebox">【食材進貨單黏貼處】</div>
@@ -2601,7 +2608,7 @@ function exportMenuExcel(){
  const rows=mnWeeks(),st=mnStatsOf(rows),wb=XLSX.utils.book_new();
  const add=(name,aoa,widths)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);
   if(widths)ws['!cols']=widths.map(w=>({wch:w}));
-  ws['!pageSetup']={paperSize:9,orientation:'portrait',fitToPage:true};
+  ws['!pageSetup']={paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0};
   ws.sheetProperties={pageSetUpPr:{fitToPage:true}};XLSX.utils.book_append_sheet(wb,ws,name);return ws};
  add('02_每週溫度總資料庫',[['週別','週一日期',...[0,1,2,3,4].flatMap(i=>['週'+'一二三四五'[i]+'主菜','週'+'一二三四五'[i]+'副菜','週'+'一二三四五'[i]+'青菜','週'+'一二三四五'[i]+'湯品']),'起訖日期','供餐天數'],
   ...rows.map(r=>{const d=mnDaysOf(r);return['第'+String(r.week_no).padStart(2,'0')+'週',mnRoc(r.monday),
@@ -2648,7 +2655,8 @@ function exportMenuExcel(){
   M(29,5,33,5),M(29,6,30,6),M(29,7,29,8),M(31,1,31,4),M(32,1,32,4),M(33,1,33,4),
   M(31,6,33,6),M(31,7,33,7),M(31,8,33,8),M(34,0,34,2),M(34,3,34,5),M(34,6,34,8),
   M(35,0,35,8),M(36,0,41,8),M(42,0,47,8)];
- lgWs['!rows']=lgAoa.map((_,r)=>({hpt:r===0||r===35?27.95:r===1?20.1:r===2?24.95:r===34?38.1:r>=36?69.75:24.2}));
+ lgWs['!rows']=lgAoa.map((_,r)=>({hpt:r===0||r===35?24:r===1?18:r===2?22:r===34?30:r>=36?52:19.5}));
+ lgWs['!rowBreaks']=[{brk:35}];
  lgWs['!printArea']='A1:I48';
  add('05_Word合併列印資料源',[['星期','民國年','月','日','完整日期','主食','主菜','副菜','青菜','湯品','水果飲品','營養分析','菜單與食材明細','供餐人數'],
   ...days.map((d,i)=>{const[y,m,dd]=d.date?d.date.split('-').map(Number):[0,0,0];
@@ -2761,7 +2769,7 @@ function renderAbnormalPrint(){if(!$('abPrint'))return;const r=abCurrent();
  $('abPrint').innerHTML=abDefectForm(r,'一')+abDefectForm(r,'二')+abHandleForm(r)+abStatsForm()}
 function abPrint(kind){renderAbnormalPrint();const pages=[...$('abPrint').children];
  pages.forEach((el,i)=>{el.style.display=(kind==='all'||(kind==='defect'&&i<2)||(kind==='handle'&&i===2)||(kind==='stats'&&i===3))?'':'none'});
- document.body.className='ab-print-'+kind;window.print();setTimeout(()=>{document.body.className='';pages.forEach(el=>el.style.display='')},300)}
+ document.body.className='ab-print-'+kind;const pst=document.createElement('style');pst.textContent='@page{size:A4 portrait;margin:0}';document.head.appendChild(pst);window.print();let done=false;const cleanup=()=>{if(done)return;done=true;document.body.className='';pst.remove();pages.forEach(el=>el.style.display='')};window.addEventListener('afterprint',cleanup,{once:true});setTimeout(cleanup,60000)}
 async function exportAbnormalWord(){renderAbnormalPrint();
  let html=$('abPrint').innerHTML;
  for(const ph of abNormPhotos(abCurrent().payload.photos)){if(ph.boxes&&ph.boxes.length){const burned=await abBurnBoxes(ph);html=html.split(ph.src).join(burned)}}
