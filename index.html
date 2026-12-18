@@ -467,12 +467,17 @@ function renderOverview(){
  const a1=aggregateCalc(calc.filter(r=>ANXIN1_MONTHS.includes(r.month)));
  const a2=aggregateCalc(calc.filter(r=>ANXIN2_MONTHS.includes(r.month)));
  const pr=prices();
+ const semStat=(lb,r)=>'<span class="stat">'+lb+'供餐 <b style="font-size:20px">'+r.days+'</b> 天'
+  +'・人次 <b style="font-size:20px">'+fmt(r.total)+'</b>'
+  +'・實付淨額 <b style="font-size:20px">'+fmt(r.net)+'</b> 元'
+  +'・安心 <b style="font-size:20px">'+fmt(r.anxinSubsidyAmt+r.anxinSelfAmt)+'</b> 元</span>';
  $('overviewStats').innerHTML=
   '<span class="stat">'+YEAR+' 學年度供餐 <b>'+yr.days+'</b> 天</span>'
   +'<span class="stat">總用餐人次 <b>'+fmt(yr.total)+'</b></span>'
   +'<span class="stat">實付午餐淨額 <b>'+fmt(yr.net)+'</b> 元</span>'
   +'<span class="stat">天天安心合計 <b>'+fmt(a1.anxinAmt+a2.anxinAmt)+'</b> 元</span>'
-  +'<span class="stat">廠商 <b style="font-size:18px">'+esc(SETTINGS.vendor||'（未設定）')+'</b></span>'
+  +'<span class="stat">廠商 <b style="font-size:18px">'+esc(SETTINGS.vendor||'（未設定）')+'</b></span><br>'
+  +semStat('上學期（8–1月）',up)+semStat('下學期（2–6月）',lo)
   +(DAILY.length?'':'<div class="warn">尚無每日明細：請到「📥 匯入 v9.6」匯入，或到「📅 每日用餐明細」建立本學年日曆。</div>');
  const row=(lb,r,cls)=>'<tr class="'+(cls||'')+'"><td class="left">'+lb+'</td><td>'+r.days+'</td><td>'+fmt(r.elem)
   +'</td><td>'+fmt(r.kinder)+'</td><td>'+fmt(r.subsidy)+'</td><td>'+fmt(r.self)+'</td><td><b>'+fmt(r.total)
