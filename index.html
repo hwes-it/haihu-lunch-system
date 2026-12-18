@@ -535,7 +535,10 @@ function renderOverview(){
   +'<span class="stat">實付午餐淨額 <b>'+fmt(yr.net)+'</b> 元</span>'
   +'<span class="stat">天天安心合計 <b>'+fmt(a1.anxinAmt+a2.anxinAmt)+'</b> 元</span>'
   +'<span class="stat">廠商 <b style="font-size:18px">'+esc(SETTINGS.vendor||'（未設定）')+'</b></span><br>'
-  +semStat('上學期（8–1月）',up,a1,'8–12月期')+semStat('下學期（2–6月）',lo,a2,'1–6月期')
+  +semStat('上學期（8–1月）',up,a1,'8–12月期')+semStat('下學期（2–6月）',lo,a2,'1–6月期')+'<br>'
+  +'<span class="stat">📅 預算核銷期別供餐天數（依每日明細供餐勾選）：'+YEAR+'年8–12月 <b style="font-size:20px">'+a1.days+'</b> 天</span>'
+  +'<span class="stat">'+(YEAR+1)+'年1–6月 <b style="font-size:20px">'+a2.days+'</b> 天</span>'
+  +'<span class="stat">兩期合計 <b>'+(a1.days+a2.days)+'</b> 天（＝全學年度供餐天數）</span>'
   +(DAILY.length?'':'<div class="warn">尚無每日明細：請到「📥 匯入 v9.6」匯入，或到「📅 每日用餐明細」建立本學年日曆。</div>');
  const row=(lb,r,cls,ax)=>'<tr class="'+(cls||'')+'"><td class="left">'+lb+'</td><td>'+r.days+'</td><td>'+fmt(r.elem)
   +'</td><td>'+fmt(r.kinder)+'</td><td>'+fmt(r.subsidy)+'</td><td>'+fmt(r.self)+'</td><td><b>'+fmt(r.total)
@@ -556,7 +559,7 @@ function renderOverview(){
  $('anxinSummary').innerHTML='<h3>天天安心固定結算期統計（8–12月、1–6月，人次已扣除換麵包）</h3><table>'
   +'<tr><th class="left">結算期別</th><th>供餐日數</th><th>國小（安心）</th><th>幼生（安心）</th><th>補師（安心）</th><th>自師（安心）</th>'
   +'<th>安心總人次</th><th>換麵包扣除</th><th>其中固定星期師</th><th>安心總金額</th><th>收據一（補助款）</th><th>收據二（自付款）</th></tr>'
-  +arow('8–12月期（下半年）',a1)+arow('1–6月期（上半年）',a2)
+  +arow(YEAR+'年8–12月期（下半年）',a1)+arow((YEAR+1)+'年1–6月期（上半年）',a2)
   +'<tr class="grand"><td class="left">雙期合計（全學年度）</td><td>'+(a1.days+a2.days)+'</td><td>'+fmt(a1.anxinElem+a2.anxinElem)
   +'</td><td>'+fmt(a1.anxinKinder+a2.anxinKinder)+'</td><td>'+fmt(a1.anxinSubsidy+a2.anxinSubsidy)+'</td><td>'+fmt(a1.anxinSelf+a2.anxinSelf)
   +'</td><td>'+fmt(a1.anxinTotal+a2.anxinTotal)+'</td><td>'+fmt(a1.bread+a2.bread)+'</td><td>'+fmt(a1.fixed+a2.fixed)
@@ -621,9 +624,12 @@ function exportOverviewExcel(){
  push('下學期小計（2–6月；安心1–6月期）',sumMonthly(rep.filter(r=>LOWER_MONTHS.includes(r.month))),aggregateCalc(calc.filter(r=>ANXIN2_MONTHS.includes(r.month))));
  push('全學年度合計（8–6月）',sumMonthly(rep));
  aoa.push([],['結算期別','供餐日數','國小(安心)','幼生(安心)','補師(安心)','自師(安心)','安心總人次','換麵包扣除','其中固定星期師','安心總金額','收據一(補助款)','收據二(自付款)']);
- [['8–12月期',ANXIN1_MONTHS],['1–6月期',ANXIN2_MONTHS]].forEach(([lb,ms])=>{
+ [[YEAR+'年8–12月期',ANXIN1_MONTHS],[(YEAR+1)+'年1–6月期',ANXIN2_MONTHS]].forEach(([lb,ms])=>{
   const a=aggregateCalc(calc.filter(r=>ms.includes(r.month)));
   aoa.push([lb,a.days,a.anxinElem,a.anxinKinder,a.anxinSubsidy,a.anxinSelf,a.anxinTotal,a.bread,a.fixed,a.anxinAmt,a.anxinSubsidyAmt,a.anxinSelfAmt])});
+ aoa.push([],['預算核銷期別供餐天數（依每日明細供餐勾選）'],
+  [YEAR+'年8–12月',aggregateCalc(calc.filter(r=>ANXIN1_MONTHS.includes(r.month))).days,'天'],
+  [(YEAR+1)+'年1–6月',aggregateCalc(calc.filter(r=>ANXIN2_MONTHS.includes(r.month))).days,'天']);
  downloadAOA(aoa,'總覽與月報表','海湖午餐總覽月報表-'+YEAR+'學年度.xlsx',[18,11,13,11,13,13,11,13,13,14,13,13])}
 /* ===== 每日明細 ===== */
 function dailyMonthOptions(){
