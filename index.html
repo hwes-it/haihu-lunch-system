@@ -74,7 +74,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 #t-a3,#t-kitchen{page:a3land}
 #t-overview,#t-daily,#t-reports,#t-cashier,#t-fuel,#t-overtime,#t-budget,#t-guidance{page:a4land}
 #t-menu,#t-abnormal{page:a4port}
-.abform{width:190mm;margin:0 auto;color:#000}.abform h2{text-align:center;font-size:17pt;margin:6px 0}.abform table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:normal}.abform th,.abform td{border:1.5px solid #000;padding:8px;font-size:12pt;text-align:left;vertical-align:top}.abform td.lb{width:24mm;text-align:center;font-weight:900}.abform img.photo{max-width:82mm;max-height:62mm;object-fit:contain;margin:2px}.abpage{page-break-after:always}
+.abform{width:190mm;margin:0 auto;color:#000}.abform h2{text-align:center;font-size:17pt;margin:6px 0}.abform table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:normal}.abform th,.abform td{border:1.5px solid #000;padding:8px;font-size:12pt;text-align:left;vertical-align:top}.abform td.lb{width:24mm;text-align:center;font-weight:900}.abform img.photo{width:100%;height:auto;max-height:62mm;object-fit:contain;display:block;margin:0 auto}.abform table.photogrid{border:none}.abform table.photogrid td{border:none;padding:2mm;text-align:center;vertical-align:top}.abform .photocap{font-size:10.5pt;text-align:center;margin-top:1mm}.abcheck{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;margin:4px 0;border:1px solid #cfe3ee;border-radius:10px;background:#f7fbfd;cursor:pointer;line-height:1.5}.abcheck input{width:22px;height:22px;flex:0 0 auto;margin-top:1px;accent-color:#0b7fab;cursor:pointer}.abcheck:has(input:checked){background:#e3f4fb;border-color:#0b7fab;font-weight:700}.abcheck.inline{display:inline-flex;align-items:center;margin:2px}.abperson{display:inline-flex;gap:2px;vertical-align:middle}.abphotoed{display:inline-block;vertical-align:top;margin:6px;padding:8px;border:1px solid #bcd;border-radius:10px;background:#f7fbfd;width:230px}.abphotoed img{width:100%;height:150px;object-fit:contain;background:#fff}.abphotoed input{width:100%;margin:4px 0}.abphotoed button{margin:2px}.abpage{page-break-after:always}
 .mn-bad{background:#ffd7d7!important;border:2px solid #d40000!important}
 .mn-miss{background:#fff3b0!important}
 .mn-ok{background:#dff5e3!important}
@@ -328,20 +328,21 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 食材名稱 <input id="abIngredient" class="wide" placeholder="例：糙米飯"> 貨源 <input id="abSource" class="wide"> 採購總量 <input id="abTotalQty" class="wide"> 短缺量 <input id="abShortage" class="wide"></div>
 <div id="abDefects"></div>
 <div class="toolbar">其他缺失 <input id="abDefectOther" class="note">
-<label><input type="checkbox" id="abImprove"> 請國琳公司改善</label>
-<label><input type="checkbox" id="abPenalty"> 依契約違約記點處理</label> 共記 <input id="abPoints" type="number" class="num" value="0" min="0"> 點，罰款新台幣 <input id="abFine" type="number" class="num" value="0" min="0" style="width:100px"> 元整
-其他處理 <input id="abHandlingOther" class="note"></div>
+<label class="abcheck inline"><input type="checkbox" id="abImprove"> 請國琳公司改善</label>
+<label class="abcheck inline"><input type="checkbox" id="abPenalty"> 依契約違約記點處理</label> 共記 <input id="abPoints" type="number" class="num" value="0" min="0"> 點，罰款新台幣 <input id="abFine" type="number" class="num" value="0" min="0" style="width:100px"> 元整
+<label class="abcheck inline"><input type="checkbox" id="abHandlingOtherCheck"> 其他處理</label> <input id="abHandlingOther" class="note" placeholder="勾選後填寫其他處理方式"></div>
 <div class="toolbar">異常內容 <input id="abContent" class="note" placeholder="例：米飯中發現鋼刷細條。"> 發現人 <input id="abFinder" class="wide" placeholder="例：六乙導師">
 原因分析 <input id="abCause" class="note"> 分析人 <input id="abAnalyzer" class="wide" value="午秘"></div>
-<div class="toolbar">矯正或再發防止措施 <input id="abCorrection" class="note"> 處理人 <input id="abHandler" class="wide" placeholder="午秘／營養師／老闆娘">
-再發防止措施確認及建議 <input id="abPrevention" class="note"> 確認人 <input id="abConfirmer" class="wide" placeholder="午秘／營養師／老闆娘"></div>
-<div class="toolbar">備註 <input id="abNote" class="note"> 照片 <input type="file" id="abPhotos" accept="image/*" multiple onchange="abAddPhotos(this)"><span class="small">照片自動縮小後存雲端允許名單，列印帶入瑕疵紀錄與異常處理單。</span></div>
+<div class="toolbar">矯正或再發防止措施 <input id="abCorrection" class="note"> 處理人 <span class="abperson" data-abperson="abHandler"></span> <input id="abHandler" class="wide" placeholder="可勾選或自行填寫">
+再發防止措施確認及建議 <input id="abPrevention" class="note"> 確認人 <span class="abperson" data-abperson="abConfirmer"></span> <input id="abConfirmer" class="wide" placeholder="可勾選或自行填寫"></div>
+<div class="toolbar">備註 <input id="abNote" class="note"> 照片 <input type="file" id="abPhotos" accept="image/*" multiple onchange="abAddPhotos(this)"><span class="small">可一次上傳多張，自動排版進瑕疵紀錄與異常處理單 A4；每張可加說明、旋轉、裁切、排序，列印／Word／Excel 都帶入。照片縮小後存雲端允許名單。</span></div>
 <div id="abPhotoPrev"></div>
 <div class="toolbar"><button class="primary" onclick="saveAbnormal()">💾 儲存登記</button>
 <button onclick="abPrint('defect')">🖨️ 列印瑕疵紀錄第一＋第二聯 A4</button>
 <button onclick="abPrint('handle')">🖨️ 列印異常處理單 A4</button>
 <button onclick="abPrint('all')">🖨️ 全部列印 A4</button>
 <button onclick="exportAbnormalWord()">⬇️ 下載 Word 通報表 A4</button></div>
+<p class="small">有選項處皆可直接勾選：缺失事項可複選、處理方式可複選（改善／記點／其他），處理人與確認人可勾午秘／營養師／老闆娘（也可自行填寫）；勾選即時同步下方預覽，列印／Word／Excel 顯示 ☑／□。</p>
 <p class="small">照原表：一式兩份（第一聯廠商通知聯、第二聯學校存查聯）、缺失事項勾選、記點累計依學年度學期自動累加、學期統計表；異常處理單含照片／異常內容／原因分析／矯正與再發防止。萬年依學年度學期保存。</p>
 </div><div class="card" id="abPrintCard"><div id="abPrint"></div></div></section>
 <section id="t-a3" class="hide">
@@ -2493,22 +2494,46 @@ function abCum(rows){let c=0;return rows.map(r=>{c+=+r.payload?.points||0;return
 function abRoc(d){if(!d)return'';const[y,m,dd]=d.split('-').map(Number);return (y-1911)+' 年 '+m+' 月 '+dd+' 日'}
 function abFormData(){return{vendor:$('abVendor').value.trim(),ingredient:$('abIngredient').value.trim(),source:$('abSource').value.trim(),totalQty:$('abTotalQty').value.trim(),shortage:$('abShortage').value.trim(),
  defects:[...document.querySelectorAll('.abDefect:checked')].map(x=>+x.value),defectOther:$('abDefectOther').value.trim(),improve:$('abImprove').checked,penalty:$('abPenalty').checked,
- points:+$('abPoints').value||0,fine:+$('abFine').value||0,handlingOther:$('abHandlingOther').value.trim(),content:$('abContent').value.trim(),finder:$('abFinder').value.trim(),
+ points:+$('abPoints').value||0,fine:+$('abFine').value||0,handlingOtherCheck:$('abHandlingOtherCheck').checked,handlingOther:$('abHandlingOther').value.trim(),content:$('abContent').value.trim(),finder:$('abFinder').value.trim(),
  cause:$('abCause').value.trim(),analyzer:$('abAnalyzer').value.trim(),correction:$('abCorrection').value.trim(),handler:$('abHandler').value.trim(),
  prevention:$('abPrevention').value.trim(),confirmer:$('abConfirmer').value.trim(),note:$('abNote').value.trim(),photos:AB_PHOTOS}}
-function abFill(r){const p=r?.payload||{};AB_EDIT=r?.id||null;AB_PHOTOS=p.photos||[];
+function abFill(r){const p=r?.payload||{};AB_EDIT=r?.id||null;AB_PHOTOS=abNormPhotos(p.photos);
  $('abDate').value=r?.date||new Date().toISOString().slice(0,10);
  const set=(id,v)=>$(id).value=v??'';set('abVendor',p.vendor||'國琳團膳有限公司');set('abIngredient',p.ingredient);set('abSource',p.source);set('abTotalQty',p.totalQty);set('abShortage',p.shortage);
  document.querySelectorAll('.abDefect').forEach(x=>x.checked=(p.defects||[]).includes(+x.value));
- set('abDefectOther',p.defectOther);$('abImprove').checked=!!p.improve;$('abPenalty').checked=!!p.penalty;set('abPoints',p.points||0);set('abFine',p.fine||0);set('abHandlingOther',p.handlingOther);
+ set('abDefectOther',p.defectOther);$('abImprove').checked=!!p.improve;$('abPenalty').checked=!!p.penalty||(+p.points||0)>0||(+p.fine||0)>0;set('abPoints',p.points||0);set('abFine',p.fine||0);$('abHandlingOtherCheck').checked=p.handlingOtherCheck!==undefined?!!p.handlingOtherCheck:!!p.handlingOther;set('abHandlingOther',p.handlingOther);
  set('abContent',p.content);set('abFinder',p.finder);set('abCause',p.cause);set('abAnalyzer',p.analyzer||'午秘');set('abCorrection',p.correction);set('abHandler',p.handler);
- set('abPrevention',p.prevention);set('abConfirmer',p.confirmer);set('abNote',p.note);abRenderPhotos();renderAbnormalPrint()}
+ set('abPrevention',p.prevention);set('abConfirmer',p.confirmer);set('abNote',p.note);abSyncPersonChecks();abRenderPhotos();renderAbnormalPrint()}
 function abNew(){abFill(null);$('abMsg').textContent='新增登記中'}
-function abRenderPhotos(){$('abPhotoPrev').innerHTML=AB_PHOTOS.map((src,i)=>'<span style="display:inline-block;margin:4px"><img src="'+src+'" style="max-width:160px;max-height:120px"><br><button onclick="AB_PHOTOS.splice('+i+',1);abRenderPhotos();renderAbnormalPrint()">刪除照片</button></span>').join('')}
-async function abAddPhotos(input){for(const f of input.files){const url=await new Promise(res=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,900/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.75))};img.src=URL.createObjectURL(f)});AB_PHOTOS.push(url)}input.value='';abRenderPhotos();renderAbnormalPrint()}
+function abNormPhotos(a){return (a||[]).map(x=>typeof x==='string'?{src:x,cap:''}:{src:x.src||'',cap:x.cap||''}).filter(x=>x.src)}
+function abRenderPhotos(){$('abPhotoPrev').innerHTML=AB_PHOTOS.length?'<b>照片排版（共 '+AB_PHOTOS.length+' 張，自動依張數排版：1張大圖／2張並排／3–4張田字／5張以上三欄）</b><br>'+AB_PHOTOS.map((ph,i)=>'<span class="abphotoed"><img src="'+ph.src+'"><div>照片 '+(i+1)+'</div><input placeholder="照片說明，例：糙米飯中異物特寫" value="'+esc(ph.cap)+'" oninput="AB_PHOTOS['+i+'].cap=this.value;renderAbnormalPrint()"><br>'
+ +'<button onclick="abPhotoMove('+i+',-1)">⬅ 前移</button><button onclick="abPhotoMove('+i+',1)">後移 ➡</button>'
+ +'<button onclick="abPhotoRotate('+i+',-90)">↺ 左轉</button><button onclick="abPhotoRotate('+i+',90)">↻ 右轉</button><br>'
+ +'<button onclick="abPhotoCrop('+i+',1)">裁切 1:1</button><button onclick="abPhotoCrop('+i+',4/3)">裁切 4:3</button><button onclick="abPhotoCrop('+i+',16/9)">裁切 16:9</button>'
+ +'<button onclick="AB_PHOTOS.splice('+i+',1);abRenderPhotos();renderAbnormalPrint()">刪除</button></span>').join(''):''}
+function abPhotoMove(i,d){const j=i+d;if(j<0||j>=AB_PHOTOS.length)return;[AB_PHOTOS[i],AB_PHOTOS[j]]=[AB_PHOTOS[j],AB_PHOTOS[i]];abRenderPhotos();renderAbnormalPrint()}
+function abLoadImg(src){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>res(img);img.onerror=rej;img.src=src})}
+async function abPhotoRotate(i,deg){const img=await abLoadImg(AB_PHOTOS[i].src);const c=document.createElement('canvas');const swap=Math.abs(deg)%180===90;c.width=swap?img.height:img.width;c.height=swap?img.width:img.height;const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(img,-img.width/2,-img.height/2);AB_PHOTOS[i].src=c.toDataURL('image/jpeg',.8);abRenderPhotos();renderAbnormalPrint()}
+async function abPhotoCrop(i,ratio){const img=await abLoadImg(AB_PHOTOS[i].src);let w=img.width,h=img.height;if(w/h>ratio)w=h*ratio;else h=w/ratio;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,(img.width-w)/2,(img.height-h)/2,w,h,0,0,w,h);AB_PHOTOS[i].src=c.toDataURL('image/jpeg',.8);abRenderPhotos();renderAbnormalPrint()}
+async function abAddPhotos(input){for(const f of input.files){const url=await new Promise(res=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1200/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.78))};img.src=URL.createObjectURL(f)});AB_PHOTOS.push({src:url,cap:''})}input.value='';abRenderPhotos();renderAbnormalPrint()}
+const AB_PERSONS=['午秘','營養師','老闆娘'];
+function abPersonTokens(v){return String(v||'').split(/[／\/、,，\n]+/).map(x=>x.trim()).filter(Boolean)}
+function abSyncPersonChecks(){document.querySelectorAll('[data-abperson]').forEach(box=>{const target=box.dataset.abperson;if(!box.innerHTML)box.innerHTML=AB_PERSONS.map(n=>'<label class="abcheck inline"><input type="checkbox" class="abPersonCheck" data-target="'+target+'" value="'+n+'"> '+n+'</label>').join('');
+ const toks=abPersonTokens($(target).value);box.querySelectorAll('.abPersonCheck').forEach(c=>c.checked=toks.includes(c.value))})}
+function abBindOptionEvents(){const sec=$('t-abnormal');if(!sec||sec.dataset.abBound)return;sec.dataset.abBound='1';
+ const sync=e=>{const id=e.target.id;
+  if(id==='abDefectOther'&&e.target.value.trim()){const c=document.querySelector('.abDefect[value="8"]');if(c)c.checked=true}
+  if(id==='abHandlingOther'&&e.target.value.trim())$('abHandlingOtherCheck').checked=true;
+  if((id==='abPoints'||id==='abFine')&&(+e.target.value||0)>0)$('abPenalty').checked=true;
+  if(e.target.classList&&e.target.classList.contains('abPersonCheck')){const t=$(e.target.dataset.target);let toks=abPersonTokens(t.value);
+   toks=e.target.checked?[...new Set([...toks,e.target.value])]:toks.filter(x=>x!==e.target.value);t.value=toks.join('／')}
+  if(id==='abHandler'||id==='abConfirmer')abSyncPersonChecks();
+  renderAbnormalPrint()};
+ sec.addEventListener('input',sync);sec.addEventListener('change',sync)}
 function renderAbnormal(){if(!$('abYear'))return;$('abYear').value=AB_YEAR;$('abSem').value=AB_SEM;
  $('abWarn').innerHTML=abMissing?'<div class="warn">⚠ 尚未建立供餐異常資料表：請先在 Supabase SQL Editor 執行新版 schema.sql（新增 lunch_abnormal），再重新整理。</div>':'';
- if(!$('abDefects').innerHTML)$('abDefects').innerHTML='<b>缺失事項：</b><br>'+AB_DEFECTS.map((d,i)=>'<label style="display:block"><input type="checkbox" class="abDefect" value="'+i+'"> '+esc(d)+'</label>').join('');
+ if(!$('abDefects').innerHTML)$('abDefects').innerHTML='<b>缺失事項（可複選，點整列即可勾選）：</b>'+AB_DEFECTS.map((d,i)=>'<label class="abcheck"><input type="checkbox" class="abDefect" value="'+i+'"> <span>'+esc(d)+'</span></label>').join('');
+ abBindOptionEvents();
  if(!$('abDate').value)abFill(null);
  const rows=abCum(abRows()),totP=sum(rows,r=>+r.payload?.points||0),totF=sum(rows,r=>+r.payload?.fine||0);
  $('abStats').innerHTML='<span class="stat">本學期異常 <b>'+rows.length+'</b> 件</span><span class="stat">記點累計 <b>'+totP+'</b> 點</span><span class="stat">罰款合計 <b>'+fmt(totF)+'</b> 元</span>';
@@ -2525,12 +2550,12 @@ async function saveAbnormal(){const date=$('abDate').value;if(!date){alert('請�
 function abCurrent(){const rows=abCum(abRows());const saved=rows.find(r=>r.id===AB_EDIT);
  const p=abFormData(),date=$('abDate').value;const prior=sum(rows.filter(r=>r.id!==AB_EDIT&&String(r.date)<=String(date)),r=>+r.payload?.points||0);
  return{school_year:AB_YEAR,semester:AB_SEM,date,payload:p,cum:prior+(+p.points||0)}}
-function abPhotosHtml(p){return (p.photos||[]).map(src=>'<img class="photo" src="'+src+'">').join('')}
+function abPhotosHtml(p){const ph=abNormPhotos(p.photos);if(!ph.length)return '（無照片）';const cols=ph.length===1?1:ph.length<=4?2:3;let h='<table class="photogrid">';for(let r=0;r<ph.length;r+=cols){h+='<tr>';for(let c=0;c<cols;c++){const i=r+c;h+='<td style="width:'+(100/cols)+'%">'+(ph[i]?'<img class="photo" src="'+ph[i].src+'"><div class="photocap">照片 '+(i+1)+(ph[i].cap?'：'+esc(ph[i].cap):'')+'</div>':'')+'</td>'}h+='</tr>'}return h+'</table>'}
 function abDefectForm(r,copy){const p=r.payload;return '<div class="abform abpage"><h2>'+r.school_year+' 學年度桃園市海湖國小聯合委外辦理學生午餐供應驗收瑕疵紀錄（第'+copy+'聯）</h2><table>'+
  '<tr><td class="lb">履約日期</td><td>'+esc(abRoc(r.date))+'</td><td class="lb">廠商名稱</td><td>'+esc(p.vendor)+'</td><td class="lb">記點累計</td><td>'+r.cum+'</td></tr>'+
  '<tr><td class="lb">供貨食材名稱、數量及貨源</td><td colspan="5">食材名稱：'+esc(p.ingredient)+'<br>貨　源：'+esc(p.source)+'<br>採購總量：'+esc(p.totalQty)+'<br>短缺量：'+esc(p.shortage)+'</td></tr>'+
- '<tr><td class="lb">缺失事項</td><td colspan="5">'+abPhotosHtml(p)+AB_DEFECTS.map((d,i)=>((p.defects||[]).includes(i)?'☑':'□')+esc(d)+(i===8&&p.defectOther?'：'+esc(p.defectOther):'')+'<br>').join('')+(p.content?'異常內容：'+esc(p.content):'')+'</td></tr>'+
- '<tr><td class="lb">處理方式</td><td colspan="5">'+(p.improve?'☑':'□')+'請國琳公司改善。<br>'+(p.penalty?'☑':'□')+'依契約違約記點處理，共記（ '+(+p.points||0)+' ）點，罰款新台幣 '+fmt(+p.fine||0)+' 元整。<br>'+(p.handlingOther?'☑':'□')+' 其他：'+esc(p.handlingOther)+'</td></tr>'+
+  '<tr><td class="lb">缺失事項</td><td colspan="5">'+AB_DEFECTS.map((d,i)=>((p.defects||[]).includes(i)?'☑':'□')+esc(d)+(i===8&&(p.defects||[]).includes(8)&&p.defectOther?'：'+esc(p.defectOther):'')+'<br>').join('')+(p.content?'異常內容：'+esc(p.content):'')+'</td></tr>'+
+  '<tr><td class="lb">照片佐證</td><td colspan="5">'+abPhotosHtml(p)+'</td></tr>'+ '<tr><td class="lb">處理方式</td><td colspan="5">'+(p.improve?'☑':'□')+'請國琳公司改善。<br>'+(p.penalty?'☑':'□')+'依契約違約記點處理，共記（ '+(+p.points||0)+' ）點，罰款新台幣 '+fmt(+p.fine||0)+' 元整。<br>'+((p.handlingOtherCheck!==undefined?p.handlingOtherCheck:!!p.handlingOther)?'☑':'□')+' 其他'+(((p.handlingOtherCheck!==undefined?p.handlingOtherCheck:!!p.handlingOther)&&p.handlingOther)?'：'+esc(p.handlingOther):'')+'</td></tr>'+
  '<tr><td class="lb">廠商簽收</td><td colspan="2" style="height:16mm"></td><td class="lb">驗收人員</td><td colspan="2"></td></tr>'+
  '<tr><td class="lb">執行秘書</td><td colspan="2" style="height:16mm"></td><td class="lb">監廚人員</td><td colspan="2"></td></tr>'+
  '<tr><td class="lb">主管單位</td><td colspan="2" style="height:16mm"></td><td class="lb">校　長</td><td colspan="2"></td></tr></table>'+
@@ -2554,7 +2579,7 @@ function abPrint(kind){renderAbnormalPrint();const pages=[...$('abPrint').childr
  document.body.className='ab-print-'+kind;window.print();setTimeout(()=>{document.body.className='';pages.forEach(el=>el.style.display='')},300)}
 async function exportAbnormalWord(){renderAbnormalPrint();let stamp='';try{const b=await(await fetch('stamp.png')).blob();stamp=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})}catch(e){}
  let html=$('abPrint').innerHTML.replace(/src="stamp\.png"/g,'src="'+stamp+'"');
- const doc='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:10mm}body{font-family:"標楷體",serif}.abform{width:190mm}.abform h2{text-align:center}.abform table{width:100%;border-collapse:collapse;table-layout:fixed}.abform th,.abform td{border:1.5px solid #000;padding:8px;font-size:12pt;vertical-align:top}.abform td.lb{width:24mm;text-align:center;font-weight:bold}.abform img.photo{max-width:82mm;max-height:62mm}.stampimg{width:204px;height:60px}.abpage{page-break-after:always}</style></head><body>'+html+'</body></html>';
+ const doc='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:10mm}body{font-family:"標楷體",serif}.abform{width:190mm}.abform h2{text-align:center}.abform table{width:100%;border-collapse:collapse;table-layout:fixed}.abform th,.abform td{border:1.5px solid #000;padding:8px;font-size:12pt;vertical-align:top}.abform td.lb{width:24mm;text-align:center;font-weight:bold}.abform img.photo{width:100%;max-height:62mm}.abform table.photogrid{border:none}.abform table.photogrid td{border:none;padding:4px;text-align:center}.photocap{font-size:10.5pt;text-align:center}.stampimg{width:204px;height:60px}.abpage{page-break-after:always}</style></head><body>'+html+'</body></html>';
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+doc],{type:'application/msword'}));a.download='海湖午餐供餐異常通報表-'+($('abDate').value||'')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 async function exportAbnormalExcel(){const r=abCurrent(),p=r.payload,rows=abCum(abRows());
  if(typeof ExcelJS==='undefined'){alert('Excel 產出元件未載入');return}
@@ -2563,12 +2588,17 @@ async function exportAbnormalExcel(){const r=abCurrent(),p=r.payload,rows=abCum(
   aoa.forEach(row=>ws.addRow(row));ws.eachRow((row,rn)=>{row.eachCell(c=>{c.font={name:'標楷體',size:rn===1?15:12,bold:rn===1};c.alignment={vertical:'center',wrapText:true};c.border={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}}})});
   ws.mergeCells(1,1,1,widths.length);const mi=aoa.findIndex(x=>String(x[0]||'').startsWith('製表人')||String(x[0]||'').startsWith('午餐秘書'));
   if(stampId&&mi>=0)ws.addImage(stampId,{tl:{col:2,row:mi},ext:{width:204,height:60}});
-  (photos||[]).forEach((src,i)=>{try{const id=wb.addImage({base64:src.split(',')[1],extension:'jpeg'});ws.addImage(id,{tl:{col:1+i*2,row:4},ext:{width:220,height:165}})}catch(e){}});return ws};
+  const ph=abNormPhotos(photos);if(ph.length){const cols=ph.length===1?1:ph.length<=4?2:3,iw=cols===1?420:cols===2?300:200,ih=cols===1?300:cols===2?220:150;
+   const startRow=ws.rowCount+2;ws.getCell(startRow,1).value='照片佐證（共 '+ph.length+' 張）';
+   ph.forEach((x,i)=>{try{const id=wb.addImage({base64:x.src.split(',')[1],extension:'jpeg'});const rr=startRow+1+Math.floor(i/cols)*14,cc=1+(i%cols)*3;
+    ws.addImage(id,{tl:{col:cc-1,row:rr-1},ext:{width:iw,height:ih}});
+    ws.getCell(rr+12,cc).value='照片 '+(i+1)+(x.cap?'：'+x.cap:'')}catch(e){}});
+   for(let r=startRow+1;r<startRow+1+Math.ceil(ph.length/cols)*14;r++)ws.getRow(r).height=18}return ws};
  const defect=copy=>[[''+r.school_year+' 學年度桃園市海湖國小聯合委外辦理學生午餐供應驗收瑕疵紀錄（第'+copy+'聯）'],
   ['履約日期',abRoc(r.date),'廠商名稱',p.vendor,'記點累計',r.cum],
   ['供貨食材名稱、數量及貨源','食材名稱：'+p.ingredient+'\n貨源：'+p.source+'\n採購總量：'+p.totalQty+'\n短缺量：'+p.shortage],
-  ['缺失事項',AB_DEFECTS.map((d,i)=>((p.defects||[]).includes(i)?'☑':'□')+d).join('\n')+(p.content?'\n異常內容：'+p.content:'')],
-  ['處理方式',(p.improve?'☑':'□')+'請國琳公司改善。\n'+(p.penalty?'☑':'□')+'依契約違約記點處理，共記（ '+(+p.points||0)+' ）點，罰款新台幣 '+fmt(+p.fine||0)+' 元整。\n'+(p.handlingOther?'☑':'□')+' 其他：'+p.handlingOther],
+  ['缺失事項',AB_DEFECTS.map((d,i)=>((p.defects||[]).includes(i)?'☑':'□')+d+(i===8&&(p.defects||[]).includes(8)&&p.defectOther?'：'+p.defectOther:'')).join('\n')+(p.content?'\n異常內容：'+p.content:'')],
+  ['處理方式',(p.improve?'☑':'□')+'請國琳公司改善。\n'+(p.penalty?'☑':'□')+'依契約違約記點處理，共記（ '+(+p.points||0)+' ）點，罰款新台幣 '+fmt(+p.fine||0)+' 元整。\n'+((p.handlingOtherCheck!==undefined?p.handlingOtherCheck:!!p.handlingOther)?'☑':'□')+' 其他'+(((p.handlingOtherCheck!==undefined?p.handlingOtherCheck:!!p.handlingOther)&&p.handlingOther)?'：'+p.handlingOther:'')],
   ['廠商簽收','','驗收人員',''],['執行秘書','','監廚人員',''],['主管單位','','校長',''],
   ['本通知單一式兩份，第一聯：廠商通知聯；第二聯：學校存查聯'],['製表人：']];
  add('瑕疵紀錄第一聯',defect('一'),[24,28,18,28,16,14],p.photos);
