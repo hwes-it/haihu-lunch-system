@@ -164,6 +164,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <button data-t="bread" onclick="tab('bread',this)">🍞 用餐人數／換麵包</button>
 <button data-t="menu" onclick="tab('menu',this)">🍽️ 菜單溫度</button>
 <button data-t="abnormal" onclick="tab('abnormal',this)">⚠️ 供餐異常</button>
+<button data-t="satisfaction" onclick="tab('satisfaction',this)">😊 午餐滿意度</button>
 <button data-t="a3" onclick="tab('a3',this)">📣 A3 用餐人數公告</button>
 <button data-t="kitchen" onclick="tab('kitchen',this)">🍳 廚房張貼版</button>
 <button data-t="base" onclick="tab('base',this)">🏫 各班基數</button>
@@ -401,6 +402,13 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <p class="small">有選項處皆可直接勾選：缺失事項可複選、處理方式可複選（改善／記點／其他），處理人與確認人可勾午秘／營養師／老闆娘（也可自行填寫）；勾選即時同步下方預覽，列印／Word／Excel 顯示 ☑／□。</p>
 <p class="small">照原表：一式兩份（第一聯廠商通知聯、第二聯學校存查聯）、缺失事項勾選、記點累計依學年度學期自動累加、學期統計表；異常處理單含照片／異常內容／原因分析／矯正與再發防止。萬年依學年度學期保存。</p>
 </div><div class="card" id="abPrintCard"><div id="abPrint"></div></div></section>
+<section id="t-satisfaction" class="hide"><div class="card">
+<h3 style="margin:4px 0">😊 午餐滿意度調查</h3>
+<p class="small">學期 11 題滿意度調查已整合在此頁籤：開調查檔、匯入學生及教職員名單、幼兒園／低年級導師彙總、參與進度、精美調查報告（11 張圓餅圖＋分析＋上學期比對）與廠商回復文件，都在下方畫面操作，資料與滿意度系統共用同一份雲端資料。學生及教職員填答請用滿意度系統網址（免登入），不要用午餐系統網址。</p>
+<p><button class="primary" onclick="window.open('https://hwes-it.github.io/haihu-satisfaction/','_blank')">↗️ 新分頁開啟滿意度系統</button>
+<button onclick="navigator.clipboard&&navigator.clipboard.writeText('https://hwes-it.github.io/haihu-satisfaction/');this.textContent='✅ 已複製填答網址'">📋 複製填答網址（給學生／教職員）</button></p>
+<iframe id="satFrame" data-src="https://hwes-it.github.io/haihu-satisfaction/" title="海湖國小午餐滿意度調查" style="width:100%;height:calc(100vh - 260px);min-height:560px;border:1px solid #bae6fd;border-radius:12px;background:#fff"></iframe>
+</div></section>
 <section id="t-a3" class="hide">
 <div class="card noprint">
 公告年月 <input id="a3y" class="num"> 年 <input id="a3m" class="num"> 月
@@ -487,7 +495,8 @@ async function toggleCompanyFuel(on){
 async function login(){await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{hd:APP_CONFIG.SCHOOL_DOMAIN}}})}
 async function logout(){await sb.auth.signOut();location.reload()}
 function tab(t,btn){try{collectStaffDom();collectFixedDom()}catch(e){}document.querySelectorAll('nav button[data-t]').forEach(b=>b.classList.toggle('on',b===btn));
- ['overview','daily','reports','cashier','fuel','overtime','budget','guidance','bread','menu','abnormal','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t))}
+ ['overview','daily','reports','cashier','fuel','overtime','budget','guidance','bread','menu','abnormal','satisfaction','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));
+ if(t==='satisfaction'){const f=$('satFrame');if(f&&!f.src)f.src=f.dataset.src}}
 async function init(){
  const {data:{session}}=await sb.auth.getSession(); if(!session)return;
  const user=session.user;
