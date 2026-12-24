@@ -147,6 +147,27 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
   body[class*="ab-print-"] #t-abnormal{page:a4port;width:198mm;margin:0 auto}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* ===== 檢品貼紙 鶴屋 B3770/C3770 24格 70x37.1mm ===== */
+#t-sticker{page:a4port}
+.stkpage{width:210mm;height:296.8mm;margin:0 auto 10px;background:#fff;box-sizing:border-box;overflow:hidden}
+.stkpage table{width:210mm;height:296.8mm;border-collapse:collapse;table-layout:fixed;white-space:normal}
+.stkpage td{width:70mm;height:37.1mm;max-height:37.1mm;border:1px dashed #c9d8e2;padding:0;margin:0;text-align:center;vertical-align:middle;box-sizing:border-box;overflow:hidden;font-family:"標楷體","DFKai-SB","BiauKai",serif;color:#000;background:#fff}
+.stk-t{font-size:20pt;line-height:1.15}
+.stk-d{font-size:15pt;line-height:1.15}
+.stk-s{width:2.71cm;height:0.79cm;object-fit:contain;display:block;margin:1mm auto 0}
+.stkchip{display:inline-flex;gap:6px;align-items:center;background:#eef6fb;border:1px solid #bcd;border-radius:999px;padding:4px 10px;margin:3px;font-size:15px}
+.stkchip button{padding:2px 8px;font-size:14px;box-shadow:none}
+@media print{
+  body.stk-print main>section:not(#t-sticker),body.stk-print #brGlobalBanner,body.stk-print #login{display:none!important}
+  body.stk-print #t-sticker{display:block!important;page:a4port;width:210mm;margin:0;padding:0}
+  body.stk-print #t-sticker>*:not(#stkPrintCard){display:none!important}
+  body.stk-print #stkPrintCard{display:block!important;margin:0;padding:0;box-shadow:none;overflow:visible}
+  body.stk-print .stkpage{width:210mm;height:296.8mm;margin:0;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;overflow:hidden}
+  body.stk-print .stkpage:last-child{page-break-after:auto;break-after:auto}
+  body.stk-print .stkpage table{width:210mm;height:296.8mm;table-layout:fixed;border-collapse:collapse}
+  body.stk-print .stkpage td{width:70mm;height:37.1mm;border:0;padding:0}
+}
 </style></head><body>
 <header>🍱 海湖國小午餐及天天安心整合系統</header>
 <div id="login" class="card" style="margin:20px"><p>本系統含教職員姓名與金額，僅限允許名單內的學校帳號登入。</p>
@@ -164,6 +185,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <button data-t="bread" onclick="tab('bread',this)">🍞 用餐人數／換麵包</button>
 <button data-t="menu" onclick="tab('menu',this)">🍽️ 菜單溫度</button>
 <button data-t="abnormal" onclick="tab('abnormal',this)">⚠️ 供餐異常</button>
+<button data-t="sticker" onclick="tab('sticker',this);renderSticker()">🏷️ 檢品貼紙</button>
 <button data-t="satisfaction" onclick="tab('satisfaction',this)">😊 午餐滿意度</button>
 <button data-t="a3" onclick="tab('a3',this)">📣 A3 用餐人數公告</button>
 <button data-t="kitchen" onclick="tab('kitchen',this)">🍳 廚房張貼版</button>
@@ -402,6 +424,23 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <p class="small">有選項處皆可直接勾選：缺失事項可複選、處理方式可複選（改善／記點／其他），處理人與確認人可勾午秘／營養師／老闆娘（也可自行填寫）；勾選即時同步下方預覽，列印／Word／Excel 顯示 ☑／□。</p>
 <p class="small">照原表：一式兩份（第一聯廠商通知聯、第二聯學校存查聯）、缺失事項勾選、記點累計依學年度學期自動累加、學期統計表；異常處理單含照片／異常內容／原因分析／矯正與再發防止。萬年依學年度學期保存。</p>
 </div><div class="card" id="abPrintCard"><div id="abPrint"></div></div></section>
+
+<section id="t-sticker" class="hide"><div class="card noprint">
+<h3>🏷️ 午餐檢品貼紙（鶴屋 B3770／C3770，24 格／張，每格 70×37.1mm）</h3>
+<div class="toolbar">起始日期 <input type="date" id="stkStart" onchange="renderSticker()"> 結束日期 <input type="date" id="stkEnd" onchange="renderSticker()">
+<button onclick="stkPreset('month')">本月</button><button onclick="stkPreset('year')">本學年（8/31–6/30）</button>
+<button class="primary" onclick="stkPrint()">🖨️ 列印貼紙</button><span id="stkMsg" class="small"></span></div>
+<p class="small">列印設定：紙張 <b>A4 直式</b>、邊界選<b>無</b>、縮放選<b>實際大小 100%</b>（不要選「符合頁面」），標籤紙 B3770／C3770 放進印表機即可；每頁固定 24 格（3 欄×8 列），大量印製格式不會跑掉。螢幕預覽的虛線是格子位置，列印時不印虛線。</p>
+<div id="stkStats"></div>
+<h3>假日清單（不產貼紙，可增刪，存在這台電腦）</h3>
+<div class="toolbar"><input type="date" id="stkHolDate"><input id="stkHolName" placeholder="假日名稱（例：元旦）" class="wide"><button onclick="stkAddHoliday()">＋ 加入假日</button>
+<button onclick="stkResetHolidays()">↩️ 還原預設假日</button></div>
+<div id="stkHolidays"></div>
+<h3>假日活動日供餐（加產貼紙，排進序列不留空格）</h3>
+<div class="toolbar"><input type="date" id="stkActDate"><button onclick="stkAddActivity()">＋ 加入活動日</button><span class="small">活動日即使是週末或假日也會產一張；若已在上班日清單內不重複。</span></div>
+<div id="stkActivities"></div>
+<h3>日期清單</h3><div id="stkList" class="small"></div>
+</div><div class="card" id="stkPrintCard"><div id="stkPrint"></div></div></section>
 <section id="t-satisfaction" class="hide"><div class="card">
 <h3 style="margin:4px 0">😊 午餐滿意度調查</h3>
 <p class="small">學期 11 題滿意度調查已整合在此頁籤：開調查檔、匯入學生及教職員名單、幼兒園／低年級導師彙總、參與進度、精美調查報告（11 張圓餅圖＋分析＋上學期比對）與廠商回復文件，都在下方畫面操作，資料與滿意度系統共用同一份雲端資料。學生及教職員填答請用滿意度系統網址（免登入），不要用午餐系統網址。</p>
@@ -495,7 +534,7 @@ async function toggleCompanyFuel(on){
 async function login(){await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{hd:APP_CONFIG.SCHOOL_DOMAIN}}})}
 async function logout(){await sb.auth.signOut();location.reload()}
 function tab(t,btn){try{collectStaffDom();collectFixedDom()}catch(e){}document.querySelectorAll('nav button[data-t]').forEach(b=>b.classList.toggle('on',b===btn));
- ['overview','daily','reports','cashier','fuel','overtime','budget','guidance','bread','menu','abnormal','satisfaction','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));
+ ['overview','daily','reports','cashier','fuel','overtime','budget','guidance','bread','menu','abnormal','sticker','satisfaction','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));
  if(t==='satisfaction'){const f=$('satFrame');if(f&&!f.src)f.src=f.dataset.src}}
 async function init(){
  const {data:{session}}=await sb.auth.getSession(); if(!session)return;
@@ -2956,4 +2995,66 @@ async function exportAbnormalExcel(){const r=abCurrent(),p=r.payload,rows=abCum(
 
 
 init();
+
+/* ===== 檢品貼紙 ===== */
+const STK_HOL_KEY='haihu-lunch-sticker-holidays',STK_ACT_KEY='haihu-lunch-sticker-activities';
+function stkDefaultHolidays(){
+ const y=new Date().getFullYear(),roc=y-1911,sy=(new Date().getMonth()+1>=8)?y:y-1;
+ // 學年 sy/8/31 ~ sy+1/6/30 常見國定假日與寒假（可編輯；學校行事曆不同請自行增刪）
+ const d=(yy,m,dd,n)=>({date:yy+'-'+String(m).padStart(2,'0')+'-'+String(dd).padStart(2,'0'),name:n});
+ const list=[
+  d(sy,9,28,'教師節'),d(sy,10,10,'國慶日'),d(sy,10,25,'光復節'),d(sy,12,25,'行憲紀念日'),
+  d(sy+1,1,1,'元旦'),d(sy+1,2,28,'和平紀念日'),d(sy+1,4,4,'兒童節'),d(sy+1,4,5,'清明節'),
+  d(sy+1,5,1,'勞動節'),d(sy+1,6,9,'端午節')];
+ // 寒假約 1/21–2/10（可編輯）
+ for(let dt=new Date(sy+1,0,21);dt<=new Date(sy+1,1,10);dt.setDate(dt.getDate()+1))
+   list.push({date:stkISO(dt),name:'寒假'});
+ return list}
+function stkISO(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
+function stkLoad(key,def){try{const v=localStorage.getItem(key);return v?JSON.parse(v):def}catch(e){return def}}
+function stkSave(key,v){try{localStorage.setItem(key,JSON.stringify(v))}catch(e){}}
+let STK_HOLIDAYS=stkLoad(STK_HOL_KEY,null)||stkDefaultHolidays();
+let STK_ACTIVITIES=stkLoad(STK_ACT_KEY,[]);
+function stkROC(iso){const[a,b,c]=iso.split('-');return (a-1911)+'.'+b+'.'+c}
+function stkDates(){
+ const st=$('stkStart').value,en=$('stkEnd').value;if(!st||!en||st>en)return[];
+ const hol=new Set(STK_HOLIDAYS.map(h=>h.date)),out=[];
+ for(let dt=new Date(st+'T00:00:00');stkISO(dt)<=en;dt.setDate(dt.getDate()+1)){
+   const iso=stkISO(dt),w=dt.getDay();
+   if(w!==0&&w!==6&&!hol.has(iso))out.push(iso)}
+ STK_ACTIVITIES.forEach(a=>{if(a>=st&&a<=en&&!out.includes(a))out.push(a)});
+ return out.sort()}
+function stkPreset(kind){
+ const now=new Date();let st,en;
+ if(kind==='month'){st=new Date(now.getFullYear(),now.getMonth(),1);en=new Date(now.getFullYear(),now.getMonth()+1,0)}
+ else{const sy=(now.getMonth()+1>=8)?now.getFullYear():now.getFullYear()-1;st=new Date(sy,7,31);en=new Date(sy+1,5,30)}
+ $('stkStart').value=stkISO(st);$('stkEnd').value=stkISO(en);renderSticker()}
+function stkAddHoliday(){const d=$('stkHolDate').value;if(!d)return;
+ if(!STK_HOLIDAYS.some(h=>h.date===d))STK_HOLIDAYS.push({date:d,name:$('stkHolName').value||'假日'});
+ STK_HOLIDAYS.sort((a,b)=>a.date<b.date?-1:1);stkSave(STK_HOL_KEY,STK_HOLIDAYS);renderSticker()}
+function stkDelHoliday(d){STK_HOLIDAYS=STK_HOLIDAYS.filter(h=>h.date!==d);stkSave(STK_HOL_KEY,STK_HOLIDAYS);renderSticker()}
+function stkResetHolidays(){STK_HOLIDAYS=stkDefaultHolidays();stkSave(STK_HOL_KEY,STK_HOLIDAYS);renderSticker()}
+function stkAddActivity(){const d=$('stkActDate').value;if(!d)return;
+ if(!STK_ACTIVITIES.includes(d))STK_ACTIVITIES.push(d);
+ STK_ACTIVITIES.sort();stkSave(STK_ACT_KEY,STK_ACTIVITIES);renderSticker()}
+function stkDelActivity(d){STK_ACTIVITIES=STK_ACTIVITIES.filter(a=>a!==d);stkSave(STK_ACT_KEY,STK_ACTIVITIES);renderSticker()}
+function renderSticker(){
+ if(!$('stkStart').value)stkPreset('year');
+ const dates=stkDates(),pages=Math.ceil(dates.length/24);
+ $('stkStats').innerHTML='<span class="stat">貼紙 <b>'+dates.length+'</b> 張</span><span class="stat">共 <b>'+pages+'</b> 頁標籤紙</span>'+(dates.length?'<span class="stat">'+stkROC(dates[0])+' ～ '+stkROC(dates[dates.length-1])+'</span>':'');
+ $('stkHolidays').innerHTML=STK_HOLIDAYS.map(h=>'<span class="stkchip">'+stkROC(h.date)+' '+esc(h.name)+'<button onclick="stkDelHoliday(\''+h.date+'\')">✕</button></span>').join('')||'<span class="small">（無）</span>';
+ $('stkActivities').innerHTML=STK_ACTIVITIES.map(a=>'<span class="stkchip">🎉 '+stkROC(a)+'<button onclick="stkDelActivity(\''+a+'\')">✕</button></span>').join('')||'<span class="small">（無）</span>';
+ $('stkList').textContent=dates.map(stkROC).join('、');
+ let h='';
+ for(let i=0;i<dates.length;i+=24){
+   h+='<div class="stkpage"><table>';
+   for(let r=0;r<8;r++){h+='<tr>';
+     for(let c=0;c<3;c++){const d=dates[i+r*3+c];
+       h+='<td>'+(d?'<div class="stk-t">午餐檢品</div><div class="stk-d">'+stkROC(d)+'</div><img class="stk-s" src="stamp.png" alt="午餐秘書職章">':'')+'</td>'}
+     h+='</tr>'}
+   h+='</table></div>'}
+ $('stkPrint').innerHTML=h||'<p class="small">此範圍沒有上班日，請調整日期或假日清單。</p>'}
+function stkPrint(){renderSticker();document.body.classList.add('stk-print');
+ const done=()=>{document.body.classList.remove('stk-print');window.removeEventListener('afterprint',done)};
+ window.addEventListener('afterprint',done);setTimeout(()=>window.print(),50)}
 </script></body></html>
