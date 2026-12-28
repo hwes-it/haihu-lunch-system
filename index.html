@@ -168,17 +168,6 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
   body.stk-print .stkpage table{width:210mm;height:296.8mm;table-layout:fixed;border-collapse:collapse}
   body.stk-print .stkpage td{width:70mm;height:37.1mm;border:0;padding:0}
 }
-.mnA3page{width:297mm;height:420mm;padding:9mm;box-sizing:border-box;margin:0 auto 14px;background:#fff;overflow:hidden}
-.mnA3table{width:100%;height:100%;border-collapse:collapse;table-layout:fixed;white-space:normal}
-.mnA3table th,.mnA3table td{border:1px solid #C9C2BA;text-align:center;vertical-align:middle;padding:2px 4px;word-break:break-word;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-@media print{
- body.mn-print-a3menu main>section:not(#t-menu){display:none!important}
- body.mn-print-a3menu #t-menu{display:block!important}
- body.mn-print-a3menu #t-menu>*:not(#mnA3Card){display:none!important}
- body.mn-print-a3menu #mnA3Card{display:block!important}
- body.mn-print-a3menu .mnA3page{page-break-after:always;break-after:page;margin:0}
- body.mn-print-a3menu .mnA3page:last-child{page-break-after:auto;break-after:auto}
-}
 </style></head><body>
 <header>🍱 海湖國小午餐及天天安心整合系統</header>
 <div id="login" class="card" style="margin:20px"><p>本系統含教職員姓名與金額，僅限允許名單內的學校帳號登入。</p>
@@ -406,28 +395,12 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <div class="card" id="mnLogCard"><h3 class="noprint">廚房工作日誌（A4 雙面：1 日 2 面共 1 張，空白假日自動跳過不印）</h3>
 <div class="toolbar noprint">星期 <select id="mnLogDay" onchange="renderMenuPrint()"><option value="0">週一</option><option value="1">週二</option><option value="2">週三</option><option value="3">週四</option><option value="4">週五</option></select><button class="primary" onclick="mnPrint('log')">🖨️ 雙面列印今日日誌（P1＋P2）</button><button onclick="mnPrint('logweek')">🖨️ 雙面列印整週日誌（空白假日跳過）</button></div>
 <p class="small noprint">🖨️ 雙面列印設定：紙張選 <b>A4 直式</b>、勾選<b>雙面列印</b>、翻頁方式選<b>沿長邊翻轉</b>（左右翻頁，背面上下不顛倒）、縮放選實際大小 100%。每一天正面 P1/2 是日誌表、背面 P2/2 是食材進貨單與其他供貨證明黏貼處；整週依週一到週五列印，菜單空白的放假／未供餐日自動跳過不印（例如週五放假只印週一到週四共 8 面、4 張），不會把兩天印在同一張。印表機若不支援雙面，請先印奇數頁，再把紙翻面放回印偶數頁（翻面方向依印表機提示）。</p>
-<div id="mnLogPrint"></div></div><div class="card" id="mnA3Card"><h3 class="noprint">🖨️ 國琳月菜單轉 A3 公告版（每週一色，顏色／字體可自選）</h3>
-<div class="toolbar noprint">
-<input type="file" id="mnA3File" accept=".xlsx,.xls" onchange="mnA3LoadFile(this)">
-民國年 <input id="mnA3Year" class="num" value="116" onchange="MN_A3.roc=+this.value||MN_A3.roc;mnA3Render()">
-配色 <select id="mnA3Preset" onchange="mnA3SetPreset(this.value)">
-<option value="sample">範例彩色</option><option value="ocean">海洋藍綠</option><option value="warm">暖陽大地</option><option value="pastel">粉彩柔和</option><option value="mono">黑白簡約</option></select>
-表頭色 <input type="color" id="mnA3HeaderColor" value="#E88D67" onchange="MN_A3.header=this.value.replace('#','').toUpperCase();mnA3Render()">
-字體 <select id="mnA3Font" onchange="MN_A3.font=this.value;mnA3Render()">
-<option value="Adobe 繁黑體 Std B">Adobe 繁黑體（範例）</option><option value="標楷體">標楷體</option>
-<option value="微軟正黑體">微軟正黑體</option><option value="新細明體">新細明體</option><option value="DFKai-SB">DFKai-SB</option></select>
-字級 <input type="range" id="mnA3Scale" min="80" max="130" value="100" oninput="MN_A3.scale=this.value/100;document.getElementById('mnA3ScaleVal').textContent=this.value+'%';mnA3Render()"><span id="mnA3ScaleVal">100%</span>
-</div>
-<div class="toolbar noprint">每週顏色（點色票自選，淺底自動配）：
-第1週 <input type="color" id="mnA3Week0" value="#FFEFA8" onchange="mnA3SetWeekColor(0,this.value)">
-第2週 <input type="color" id="mnA3Week1" value="#CEEBD6" onchange="mnA3SetWeekColor(1,this.value)">
-第3週 <input type="color" id="mnA3Week2" value="#CFE5FA" onchange="mnA3SetWeekColor(2,this.value)">
-第4週 <input type="color" id="mnA3Week3" value="#FAD1DF" onchange="mnA3SetWeekColor(3,this.value)">
-第5週 <input type="color" id="mnA3Week4" value="#E1D1F4" onchange="mnA3SetWeekColor(4,this.value)">
-<button class="primary" onclick="mnA3Print()">🖨️ 列印 A3（或存 PDF）</button>
-<button onclick="mnA3DownloadExcel()">⬇️ 下載 A3 Excel</button><span id="mnA3Stat" class="small"></span></div>
-<p class="small noprint">每月收到國琳菜單 Excel 直接上傳，每月產一張 A3 直式、每週不同顏色；跨月檔案（如1-2月）自動分月各一張。列印選 A3 直式、邊界無、縮放實際大小，並勾選背景圖形才會印出顏色。</p>
-<div id="mnA3Preview"></div></div>
+<div id="mnLogPrint"></div></div><div class="card noprint" id="mnA3Card"><h3>🖨️ 國琳月菜單轉 A3 公告版（獨立工具，與菜單溫度連動）</h3>
+<p class="small">轉換功能已獨立成網站：上傳國琳月菜單 Excel → 每月一張 A3、每週一色，顏色／字體／字級自選，列印 A3 或下載 Excel。在那邊按「🍽️ 一鍵送菜單溫度」，菜單會送回這裡預覽確認週別後歸檔（已填溫度／人數／監測者保留不蓋）。</p>
+<div class="toolbar"><a href="https://hwes-it.github.io/haihu-menu-a3/" target="_blank" rel="noopener"><button class="primary" type="button">🖨️ 開啟菜單轉 A3 獨立站</button></a>
+<button onclick="mnA3CheckPending(true)">🔄 檢查有沒有送來的菜單</button>
+<label class="small">換裝置時上傳匯入 JSON <input type="file" id="mnA3JsonFile" accept=".json,application/json" onchange="mnA3LoadJSONFile(this)"></label></div>
+<div id="mnA3Pending"></div></div>
 </section>
 <section id="t-abnormal" class="hide"><div class="card noprint">
 <h3>午餐供餐異常登記／通報（驗收瑕疵紀錄＋異常處理單）</h3>
@@ -577,6 +550,9 @@ async function init(){
  $('login').classList.add('hide');$('app').classList.remove('hide');$('who').textContent=user.email;
  const now=new Date();$('a3y').value=now.getFullYear()-1911;$('a3m').value=now.getMonth()+1;$('ky').value=$('a3y').value;$('km').value=$('a3m').value;
  await loadAll();
+ if(new URLSearchParams(location.search).get('menuImport')==='1'||localStorage.getItem(MN_A3_PENDING_KEY)){
+  tab('menu',document.querySelector('[data-t="menu"]'));mnA3CheckPending(false);
+ }
 }
 async function loadAll(){
  const {data:st}=await sb.from('lunch_settings').select('*').eq('key','prices').maybeSingle();
@@ -3090,207 +3066,93 @@ function renderSticker(){
 function stkPrint(){renderSticker();document.body.classList.add('stk-print');
  const done=()=>{document.body.classList.remove('stk-print');window.removeEventListener('afterprint',done)};
  window.addEventListener('afterprint',done);setTimeout(()=>window.print(),50)}
-/* 國琳月菜單 -> A3 菜單（每週一色，顏色/字體/字級可自選）
-   整合午餐系統菜單頁籤；也可用於獨立頁。需 SheetJS(XLSX) 與 ExcelJS。 */
-const MN_A3_PRESETS={
- sample:{name:'範例彩色',header:'E88D67',weeks:[['FFF9DB','FFEFA8','8A5A00'],['EAF7EE','CEEBD6','1F6638'],['EBF4FD','CFE5FA','1B568A'],['FDECF2','FAD1DF','9E2A54'],['F3ECFA','E1D1F4','5B328A']]},
- ocean:{name:'海洋藍綠',header:'0B7FA8',weeks:[['E6F6FB','BDE6F5','075E7D'],['E6F7F0','BDEBD6','146B4A'],['EAF1FD','C9DCFA','1B4F9E'],['EAFBF7','BDEFE3','0E6B5C'],['EEF3FB','D3E0F5','33507E']]},
- warm:{name:'暖陽大地',header:'D97706',weeks:[['FFF7E0','FFE7A8','8A5A00'],['FDECEC','FAD1C8','9E3B2A'],['F7F0E1','EBD9B4','7A5A1E'],['FDF3E7','F5D7B0','96500F'],['F3EDE4','DFCDB2','6B4F2A']]},
- pastel:{name:'粉彩柔和',header:'C084B8',weeks:[['FDF0F7','F8D3E8','9E2A6B'],['F0F7FD','CFE8FA','2A5F9E'],['F2FBF0','D3F0CC','2E7D32'],['FFF8E6','FFE9B3','8A6D00'],['F5F0FD','E0D1FA','5B328A']]},
- mono:{name:'黑白簡約',header:'444444',weeks:[['FFFFFF','E8E8E8','222222'],['F2F2F2','D9D9D9','222222'],['FFFFFF','E8E8E8','222222'],['F2F2F2','D9D9D9','222222'],['FFFFFF','E8E8E8','222222']]}
-};
-let MN_A3={days:[],note:'',roc:116,preset:'sample',header:'E88D67',
- weeks:JSON.parse(JSON.stringify(MN_A3_PRESETS.sample.weeks)),
- font:'Adobe 繁黑體 Std B',scale:1};
-function mnA3Esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function mnA3Tint(hex,f){ // f:0原色 1白色
- const n=parseInt(hex,16),r=n>>16&255,g=n>>8&255,b=n&255;
- const m=v=>Math.round(v+(255-v)*f);
- return [m(r),m(g),m(b)].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()}
-function mnA3ParseRows(rows){
- let off=0; for(const r of rows){const i=r.indexOf('日期'); if(i>=0){off=i;break}}
- const days=[]; let cur=null,note='';
- for(const raw of rows){
-  const r=raw.slice(off).concat(Array(13).fill('')).slice(0,13).map(v=>String(v??'').trim());
-  if(r[0].includes('過敏')){note=r[0].replace(/^[*＊]/,'');continue}
-  const m=r[0].match(/^(\d{1,2})\/(\d{1,2})$/);
-  if(m){cur={month:+m[1],day:+m[2],weekday:r[1],food:r[2],main:r[3],side:r[4],veg:r[5],soup:r[6],extra:r[7],ing:['','','','','','']};days.push(cur)}
-  else if(cur&&!r[0]&&r.slice(2,8).some(Boolean)){cur.ing=[r[2],r[3],r[4],r[5],r[6],r[7]]}
+/* ===== 國琳月菜單轉 A3 獨立站連動 =====
+   獨立站 https://hwes-it.github.io/haihu-menu-a3/ 與本系統同源，
+   解析結果經 localStorage（haihu-menu-a3-pending-v1）交接；換裝置改上傳 JSON。
+   這裡只做預覽確認：週別可改、覆蓋既有週會標示，確認後才 upsert lunch_menu，
+   並保留既有溫度/人數/監測者/校方人員/備註/檢核。 */
+const MN_A3_PENDING_KEY='haihu-menu-a3-pending-v1';
+let mnA3PendingData=null;
+function mnA3WeekGuess(monday,anchor){
+ const same=MENU.find(r=>r.monday===monday);
+ if(same)return{year:same.school_year,semester:same.semester,week:same.week_no,existing:same,how:'同週一日期已存檔'};
+ const ys=mnYearSem(monday);
+ if(anchor&&anchor.year===ys.year&&anchor.semester===ys.semester)return{year:ys.year,semester:ys.semester,week:anchor.week+Math.round((new Date(monday)-new Date(anchor.monday))/604800000),how:'依第'+anchor.week+'週推算'};
+ let best=null;
+ MENU.forEach(r=>{if(!r.monday||r.school_year!==ys.year||r.semester!==ys.semester)return;const diff=Math.round((new Date(monday)-new Date(r.monday))/604800000);
+  if(!best||Math.abs(diff)<Math.abs(best.diff))best={r,diff}});
+ if(best&&Math.abs(best.diff)<=30)return{year:ys.year,semester:ys.semester,week:best.r.week_no+best.diff,how:'依既有第'+best.r.week_no+'週（'+mnRoc(best.r.monday)+'）推算'};
+ return{year:ys.year,semester:ys.semester,week:1,how:'本學期尚無既有週可推算，先填第1週請確認'};
+}
+function mnA3CheckPending(manual){
+ const box=$('mnA3Pending');if(!box)return;
+ let data=mnA3PendingData;
+ if(!data){try{data=JSON.parse(localStorage.getItem(MN_A3_PENDING_KEY)||'null')}catch(e){}}
+ if(!data||data.kind!=='haihu-menu-a3'||!Array.isArray(data.weeks)||!data.weeks.length){
+  box.innerHTML=manual?'<p class="small">目前沒有送來的菜單。請先到獨立站上傳菜單並按「一鍵送菜單溫度」，或上傳匯入 JSON。</p>':'';
+  return;
  }
- return {days,note};
+ mnA3PendingData=data;
+ let anchor=null,anchorKey='';
+ const rows=data.weeks.map((w,i)=>{
+  const g=mnA3WeekGuess(w.monday,anchor);
+  const key=g.year+'-'+g.semester;
+  if(key!==anchorKey&&g.week>=1&&g.week<=22){anchor={monday:w.monday,week:g.week,year:g.year,semester:g.semester};anchorKey=key}
+  const serving=w.days.filter(d=>String(d.main||d.side||d.soup||'').trim()).length;
+  const dishes=w.days.filter(d=>d.main||d.side).map(d=>d.main||d.side).join('、');
+  const over=MENU.find(r=>r.school_year===g.year&&r.semester===g.semester&&r.week_no===g.week);
+  return `<tr><td>${g.year}學年度${g.semester==='upper'?'上':'下'}學期</td><td>第 <input type="number" min="1" max="22" value="${g.week}" data-mna3week="${i}" style="width:58px"> 週</td>`
+   +`<td>${mnRoc(w.monday)} ~ ${mnRoc(mnAddDays(w.monday,4))}</td><td>供餐 ${serving} 天</td>`
+   +`<td class="left">${esc(dishes||'（假日週）')}</td><td>${over?'⚠ 覆蓋既有第'+over.week_no+'週（溫度保留）':'新增'}<br><span class="small">${esc(g.how)}</span></td></tr>`;
+ }).join('');
+ box.innerHTML='<div class="warn"><b>📥 收到獨立站送來的菜單</b>（'+esc(data.title||'國琳月菜單')+'，共 '+data.weeks.length+' 週'
+  +(data.skippedWeekend?'，週末 '+data.skippedWeekend+' 天未送入':'')+'）。請核對週別（可改），確認後歸檔到菜單溫度；同週覆蓋時已填溫度／人數／監測者保留。</div>'
+  +'<table><tr><th>學年學期</th><th>週別</th><th>起訖日期</th><th>供餐</th><th>主菜</th><th>狀態</th></tr>'+rows+'</table>'
+  +'<div class="toolbar"><button class="primary" onclick="mnA3ConfirmImport()">✅ 確認匯入菜單溫度</button>'
+  +'<button onclick="mnA3DismissPending()">✖ 捨棄這份</button><span id="mnA3ImpMsg" class="small"></span></div>';
 }
-function mnA3WeekIdx(d,roc){
- const dt=new Date(roc+1911,d.month-1,d.day);
- const mon=new Date(dt); mon.setDate(dt.getDate()-((dt.getDay()+6)%7));
- const first=new Date(roc+1911,d.month-1,1);
- const firstMon=new Date(first); firstMon.setDate(first.getDate()-((first.getDay()+6)%7));
- return Math.round((mon-firstMon)/6048e5)%5;
+function mnA3DismissPending(){
+ if(!confirm('捨棄這份送來的菜單？（獨立站可重新送）'))return;
+ mnA3PendingData=null;try{localStorage.removeItem(MN_A3_PENDING_KEY)}catch(e){}
+ $('mnA3Pending').innerHTML='<p class="small">已捨棄。</p>';
 }
-function mnA3Weekday(d,roc){
- if(d.weekday&&d.weekday.length===1)return d.weekday;
- return '日一二三四五六'[new Date(roc+1911,d.month-1,d.day).getDay()];
+async function mnA3LoadJSONFile(input){
+ const f=input.files[0];if(!f)return;
+ try{const data=JSON.parse(await f.text());
+  if(data.kind!=='haihu-menu-a3'||!Array.isArray(data.weeks))throw new Error('不是菜單轉 A3 的匯入 JSON');
+  mnA3PendingData=data;mnA3CheckPending(true);
+ }catch(e){alert('讀 JSON 失敗：'+e.message)}
+ input.value='';
 }
-function mnA3Staple(t){
- const m=String(t).match(/\s*(幸福餐|冬至)\s*$/);
- if(m&&t.length>m[0].length)return mnA3Esc(t.slice(0,m.index).trim())+'<br><span style="color:#D94E28;font-size:.82em">★'+m[1]+'</span>';
- return mnA3Esc(t);
+async function mnA3ConfirmImport(){
+ const data=mnA3PendingData;if(!data)return;
+ const weeks=data.weeks.map((w,i)=>{
+  const el=document.querySelector('[data-mna3week="'+i+'"]');
+  const g=mnA3WeekGuess(w.monday,null);
+  return{...w,year:g.year,semester:g.semester,week:Math.min(22,Math.max(1,+el?.value||g.week))};
+ });
+ const dup=weeks.filter((w,i)=>weeks.some((x,j)=>j<i&&x.year===w.year&&x.semester===w.semester&&x.week===w.week));
+ if(dup.length){alert('週別重複：第'+dup[0].week+'週出現兩次，請改週別後再匯入。');return}
+ const over=weeks.filter(w=>MENU.some(r=>r.school_year===w.year&&r.semester===w.semester&&r.week_no===w.week));
+ if(!confirm('匯入 '+weeks.length+' 週菜單到菜單溫度？'+(over.length?'\n其中第'+over.map(w=>w.week).join('、')+'週將覆蓋既有菜單（溫度／人數／監測者保留）。':'')))return;
+ const rows=weeks.map(w=>{
+  const ex=MENU.find(r=>r.school_year===w.year&&r.semester===w.semester&&r.week_no===w.week);
+  const exDays=mnDaysOf(ex);
+  const days=w.days.map((d,i)=>{const e=exDays[i]||{};
+   return{...d,people:e.people||'',temps:e.temps||{},monitor:e.monitor||'',school:e.school||'',
+    checks:e.checks||'',note:d.note||e.note||'',
+    fruit:d.fruit||e.fruit||'',nutrition:d.nutrition||e.nutrition||''}});
+  return{school_year:w.year,semester:w.semester,week_no:w.week,monday:w.monday,
+   payload:{monday:w.monday,vendor:ex?.payload?.vendor||data.vendor||'國琳有限公司',title:ex?.payload?.title||data.title||'',days},
+   source_key:'menu-'+w.year+'-'+w.semester+'-'+w.week,updated_at:new Date().toISOString()};
+ });
+ try{
+  await upsertChunks('lunch_menu',rows,'source_key');
+  mnA3PendingData=null;try{localStorage.removeItem(MN_A3_PENDING_KEY)}catch(e){}
+  MN_YEAR=rows[0].school_year;MN_SEM=rows[0].semester;MN_WEEK=rows[0].week_no;MN_TOUCHED=true;
+  await loadAll();
+  $('mnMsg').textContent='✅ 已從菜單轉 A3 獨立站匯入 '+rows.length+' 週菜單溫度（第'+rows.map(r=>r.week_no).join('、')+'週）';
+  $('mnA3Pending').innerHTML='';
+ }catch(e){const m=$('mnA3ImpMsg');if(m)m.textContent='匯入失敗：'+e.message}
 }
-function mnA3Ing(t){return mnA3Esc(t).replace(/★/g,'<span style="color:#D97706;font-weight:bold">★</span>')}
-function mnA3Months(){return [...new Set(MN_A3.days.map(d=>d.month))].sort((a,b)=>a-b)}
-function mnA3PageHTML(month){
- const days=MN_A3.days.filter(d=>d.month===month),roc=MN_A3.roc,s=MN_A3.scale;
- const fs=v=>(v*s).toFixed(1)+'pt';
- let rows='';
- for(const d of days){
-  const [light,deep,dcol]=MN_A3.weeks[mnA3WeekIdx(d,roc)];
-  const holiday=!d.main&&!d.side&&!d.soup;
-  if(holiday){
-   rows+=`<tr style="height:8mm"><td style="background:#${deep};color:#${dcol};font-weight:bold;font-size:${fs(14)}">${d.month}/${d.day}</td>`
-    +`<td style="background:#${deep};color:#${dcol};font-weight:bold;font-size:${fs(14)}">${mnA3Weekday(d,roc)}</td>`
-    +`<td colspan="6" style="background:#${deep};color:#${dcol};font-weight:bold;font-size:${fs(16)}">★&ensp;${mnA3Esc(d.food||'放假')}&ensp;★</td></tr>`;
-   continue;
-  }
-  const dish=(v,ing)=>`<td style="background:#${light};font-weight:bold;font-size:${fs(15)}">${mnA3Esc(v)}<div style="font-weight:normal;color:#5C6370;font-size:${fs(11.5)}">${mnA3Ing(ing)}</div></td>`;
-  rows+=`<tr><td rowspan="1" style="background:#${deep};color:#${dcol};font-weight:bold;font-size:${fs(14)}">${d.month}/${d.day}</td>`
-   +`<td style="background:#${deep};color:#${dcol};font-weight:bold;font-size:${fs(14)}">${mnA3Weekday(d,roc)}</td>`
-   +`<td style="background:#${light};font-weight:bold;font-size:${fs(15)}">${mnA3Staple(d.food)}</td>`
-   +dish(d.main,d.ing[1])+dish(d.side,d.ing[2])
-   +`<td style="background:#${light};color:#2D6A4F;font-size:${fs(13.5)}">${mnA3Esc(d.veg)}</td>`
-   +dish(d.soup,d.ing[4])
-   +`<td style="background:#${light};font-weight:bold;font-size:${fs(14)}">${mnA3Esc(d.extra)}</td></tr>`;
- }
- const note=MN_A3.note||'本菜單可能含有蝦、芒果、花生、奶類、蛋、堅果、芝麻、含麩質之穀物、大豆、魚類及其製品等政府公告之11大易致過敏原料，不適合對其過敏體質者食用，食用前請各位師生特別注意。';
- return `<div class="mnA3page" style="font-family:'${MN_A3.font}','Microsoft JhengHei',sans-serif">
- <table class="mnA3table">
- <colgroup><col style="width:7%"><col style="width:4.5%"><col style="width:13%"><col style="width:18.5%"><col style="width:19%"><col style="width:9.5%"><col style="width:20.5%"><col style="width:8%"></colgroup>
- <tr style="height:15mm"><td colspan="8" style="background:#FFFCF7"><span style="color:#0070C0;font-size:${fs(30)};font-weight:bold">國琳團膳&ensp;</span><span style="color:#2B2D42;font-size:${fs(23)};font-weight:bold">${roc}年${month}月菜單&ensp;</span><span style="color:#EB636B;font-size:${fs(30)};font-weight:bold">海湖國小</span></td></tr>
- <tr style="height:8mm"><td colspan="5" style="background:#FFEFEF;color:#D62828;font-weight:bold;font-size:${fs(14)}">★ 食材來源一律使用臺灣國產豬肉</td><td colspan="3" style="background:#E6F5F0;color:#1B6B5C;font-weight:bold;font-size:${fs(14)}">✦ 使用三章一Q食材 ✦</td></tr>
- <tr style="height:10mm">${['日期','星期','主食','主菜','副菜','蔬菜','湯品','附餐'].map(h=>`<th style="background:#${MN_A3.header};color:#fff;font-size:${fs(16)}">${h}</th>`).join('')}</tr>
- ${rows}
- <tr style="height:12mm"><td colspan="6" style="background:#F7F5F2;color:#5C6370;text-align:left;font-size:${fs(11)}">＊${mnA3Esc(note)}</td><td colspan="2" style="background:#F7F5F2;font-weight:bold;font-size:${fs(14)}">營養師：李景惠</td></tr>
- </table></div>`;
-}
-function mnA3Render(){
- const el=document.getElementById('mnA3Preview'); if(!el)return;
- el.innerHTML=MN_A3.days.length?mnA3Months().map(mnA3PageHTML).join(''):'<p class="small">上傳國琳月菜單 Excel 後，這裡顯示 A3 預覽（每月一張）。</p>';
- const st=document.getElementById('mnA3Stat');
- if(st)st.textContent=MN_A3.days.length?`已讀入 ${MN_A3.days.length} 天（${mnA3Months().map(m=>m+'月').join('、')}），每月一張 A3 直式`:'';
-}
-async function mnA3LoadFile(input){
- const f=input.files[0]; if(!f)return;
- const m=f.name.match(/(\d{3})/); if(m){MN_A3.roc=+m[1];const y=document.getElementById('mnA3Year');if(y)y.value=MN_A3.roc}
- const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
- let rows=[];
- for(const name of wb.SheetNames){
-  rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:'',raw:false}));
- }
- const p=mnA3ParseRows(rows); MN_A3.days=p.days; MN_A3.note=p.note;
- mnA3Render();
-}
-function mnA3SetPreset(key){
- MN_A3.preset=key; const p=MN_A3_PRESETS[key];
- MN_A3.header=p.header; MN_A3.weeks=JSON.parse(JSON.stringify(p.weeks));
- mnA3SyncControls(); mnA3Render();
-}
-function mnA3SyncControls(){
- const h=document.getElementById('mnA3HeaderColor'); if(h)h.value='#'+MN_A3.header;
- MN_A3.weeks.forEach((w,i)=>{const el=document.getElementById('mnA3Week'+i); if(el)el.value='#'+w[1]});
-}
-function mnA3SetWeekColor(i,hex){
- const deep=hex.replace('#','').toUpperCase();
- MN_A3.weeks[i]=[mnA3Tint(deep,.72),deep,MN_A3.weeks[i][2]];
- mnA3Render();
-}
-function mnA3Print(){
- if(!MN_A3.days.length){alert('請先上傳菜單 Excel');return}
- document.body.classList.add('mn-print-a3menu');
- const pst=document.createElement('style'); pst.id='mnA3PageStyle';
- pst.textContent='@page{size:A3 portrait;margin:0}'; document.head.appendChild(pst);
- const done=()=>{document.body.classList.remove('mn-print-a3menu');pst.remove();window.removeEventListener('afterprint',done)};
- window.addEventListener('afterprint',done); setTimeout(()=>window.print(),50);
-}
-async function mnA3DownloadExcel(){
- if(!MN_A3.days.length){alert('請先上傳菜單 Excel');return}
- const wb=new ExcelJS.Workbook(),roc=MN_A3.roc,s=MN_A3.scale,F=MN_A3.font;
- const thin={style:'thin',color:{argb:'FFC9C2BA'}},med={style:'medium',color:{argb:'FF7A6A5F'}};
- const bd=(c,top,bottom)=>({left:c===1?med:thin,right:c===8?med:thin,top:top?med:thin,bottom:bottom?med:thin});
- for(const month of mnA3Months()){
-  const ws=wb.addWorksheet(`${roc}年${month}月菜單`);
-  ws.pageSetup={paperSize:8,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1};
-  ws.pageMargins={left:.3543,right:.3543,top:.3543,bottom:.3543,header:.1575,footer:.1575};
-  [10,6.43,18.43,26.43,27.43,13.43,29,11].forEach((w,i)=>ws.getColumn(i+1).width=w);
-  const days=MN_A3.days.filter(d=>d.month===month);
-  const contentRows=days.reduce((a,d)=>a+((!d.main&&!d.side&&!d.soup)?1:2),0);
-  const hf=Math.min(1.9,45/Math.max(contentRows,1)); // 天數少時放大列高填滿 A3
-  const put=(r,c,v,font,fill,top,bottom,align)=>{
-   const cell=ws.getCell(r,c); cell.value=v;
-   cell.font={name:F,...font}; cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+fill}};
-   cell.alignment=align||{horizontal:'center',vertical:'center',wrapText:true};
-   cell.border=bd(c,top,bottom); return cell;
-  };
-  ws.mergeCells(1,1,1,8); ws.getRow(1).height=54*hf;
-  put(1,1,{richText:[
-    {text:'國琳團膳　',font:{name:F,size:32*s,bold:true,color:{argb:'FF0070C0'}}},
-    {text:`${roc}年${month}月菜單　`,font:{name:F,size:24*s,bold:true,color:{argb:'FF2B2D42'}}},
-    {text:'海湖國小',font:{name:F,size:32*s,bold:true,color:{argb:'FFEB636B'}}}]},{size:11},'FFFCF7',true);
-  for(let c=2;c<=8;c++)put(1,c,null,{size:11},'FFFCF7',true);
-  ws.mergeCells(2,1,2,5); ws.mergeCells(2,6,2,8); ws.getRow(2).height=27.95*hf;
-  put(2,1,'★ 食材來源一律使用臺灣國產豬肉',{size:14*s,bold:true,color:{argb:'FFD62828'}},'FFEFEF');
-  put(2,6,'✦ 使用三章一Q食材 ✦',{size:14*s,bold:true,color:{argb:'FF1B6B5C'}},'E6F5F0');
-  [2,3,4,5].forEach(c=>put(2,c,null,{size:11},'FFEFEF'));
-  [7,8].forEach(c=>put(2,c,null,{size:11},'E6F5F0'));
-  ws.getRow(3).height=33.95*hf;
-  ['日期','星期','主食','主菜','副菜','蔬菜','湯品','附餐'].forEach((h,i)=>
-   put(3,i+1,h,{size:16*s,bold:true,color:{argb:'FFFFFFFF'}},MN_A3.header,true,true));
-  let r=4;
-  for(const d of days){
-   const [light,deep,dcol]=MN_A3.weeks[mnA3WeekIdx(d,roc)];
-   const holiday=!d.main&&!d.side&&!d.soup;
-   if(holiday){
-    ws.getRow(r).height=30*hf; ws.mergeCells(r,3,r,8);
-    put(r,1,`${d.month}/${d.day}`,{size:14*s,bold:true,color:{argb:'FF'+dcol}},deep,true);
-    put(r,2,mnA3Weekday(d,roc),{size:14*s,bold:true,color:{argb:'FF'+dcol}},deep,true);
-    put(r,3,`★  ${d.food||'放假'}  ★`,{size:16*s,bold:true,color:{argb:'FF'+dcol}},deep,true);
-    for(let c=4;c<=8;c++)put(r,c,null,{size:11},deep,true);
-    r++; continue;
-   }
-   ws.getRow(r).height=24*hf; ws.getRow(r+1).height=19.5*hf;
-   [[1,`${d.month}/${d.day}`],[2,mnA3Weekday(d,roc)]].forEach(([c,v])=>{
-    ws.mergeCells(r,c,r+1,c);
-    put(r,c,v,{size:14*s,bold:true,color:{argb:'FF'+dcol}},deep,true);
-    put(r+1,c,null,{size:11},deep);
-   });
-   const dishes=[d.food,d.main,d.side,d.veg,d.soup,d.extra];
-   dishes.forEach((v,i)=>{
-    const c=3+i;
-    if(i===0||i===3||i===5){
-     ws.mergeCells(r,c,r+1,c);
-     const f=i===3?{size:13.5*s,color:{argb:'FF2D6A4F'}}:{size:(i===0?15:14)*s,bold:true,color:{argb:'FF2B2D42'}};
-     let val=v;
-     if(i===0){const m=String(v).match(/\s*(幸福餐|冬至)\s*$/);
-      if(m&&v.length>m[0].length)val={richText:[{text:v.slice(0,m.index).trim()+'\n',font:{name:F,...f}},{text:'★'+m[1],font:{name:F,size:12.5*s,bold:true,color:{argb:'FFD94E28'}}}] };}
-     put(r,c,val,f,light,true); put(r+1,c,null,{size:11},light);
-    }else{
-     put(r,c,v,{size:15*s,bold:true,color:{argb:'FF2B2D42'}},light,true);
-     put(r+1,c,d.ing[i],{size:11.5*s,color:{argb:'FF5C6370'}},light);
-    }
-   });
-   r+=2;
-  }
-  ws.mergeCells(r,1,r,6); ws.mergeCells(r,7,r,8); ws.getRow(r).height=42*hf;
-  const note=MN_A3.note||'本菜單可能含有蝦、芒果、花生、奶類、蛋、堅果、芝麻、含麩質之穀物、大豆、魚類及其製品等政府公告之11大易致過敏原料，不適合對其過敏體質者食用，食用前請各位師生特別注意。';
-  put(r,1,'＊'+note,{size:11*s,color:{argb:'FF5C6370'}},'F7F5F2',true,true,{horizontal:'left',vertical:'center',wrapText:true});
-  put(r,7,'營養師：李景惠',{size:14*s,bold:true,color:{argb:'FF2B2D42'}},'F7F5F2',true,true);
-  [2,3,4,5,6,8].forEach(c=>put(r,c,null,{size:11},'F7F5F2',true,true));
-  ws.printArea=`A1:H${r}`;
- }
- const buf=await wb.xlsx.writeBuffer();
- const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
- a.download=`國琳${roc}年${mnA3Months().join('-')}月菜單-A3版.xlsx`; a.click();
- setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-}
-if(typeof module!=='undefined')module.exports={mnA3ParseRows,mnA3WeekIdx,MN_A3_PRESETS,mnA3Tint};
-
-mnA3Render();
 </script></body></html>
