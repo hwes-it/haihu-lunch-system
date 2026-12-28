@@ -184,6 +184,7 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <button data-t="guidance" onclick="tab('guidance',this)">👩‍🏫 導師午餐指導費</button>
 <button data-t="bread" onclick="tab('bread',this)">🍞 用餐人數／換麵包</button>
 <button data-t="menu" onclick="tab('menu',this)">🍽️ 菜單溫度</button>
+<button data-t="menua3" onclick="tab('menua3',this)">🖨️ 菜單A3</button>
 <button data-t="abnormal" onclick="tab('abnormal',this)">⚠️ 供餐異常</button>
 <button data-t="sticker" onclick="tab('sticker',this);renderSticker()">🏷️ 檢品貼紙</button>
 <button data-t="satisfaction" onclick="tab('satisfaction',this)">😊 午餐滿意度</button>
@@ -395,8 +396,15 @@ td.c-kinder{background:#fdf0f5}td.c-low{background:#eef6fd}td.c-mid{background:#
 <div class="card" id="mnLogCard"><h3 class="noprint">廚房工作日誌（A4 雙面：1 日 2 面共 1 張，空白假日自動跳過不印）</h3>
 <div class="toolbar noprint">星期 <select id="mnLogDay" onchange="renderMenuPrint()"><option value="0">週一</option><option value="1">週二</option><option value="2">週三</option><option value="3">週四</option><option value="4">週五</option></select><button class="primary" onclick="mnPrint('log')">🖨️ 雙面列印今日日誌（P1＋P2）</button><button onclick="mnPrint('logweek')">🖨️ 雙面列印整週日誌（空白假日跳過）</button></div>
 <p class="small noprint">🖨️ 雙面列印設定：紙張選 <b>A4 直式</b>、勾選<b>雙面列印</b>、翻頁方式選<b>沿長邊翻轉</b>（左右翻頁，背面上下不顛倒）、縮放選實際大小 100%。每一天正面 P1/2 是日誌表、背面 P2/2 是食材進貨單與其他供貨證明黏貼處；整週依週一到週五列印，菜單空白的放假／未供餐日自動跳過不印（例如週五放假只印週一到週四共 8 面、4 張），不會把兩天印在同一張。印表機若不支援雙面，請先印奇數頁，再把紙翻面放回印偶數頁（翻面方向依印表機提示）。</p>
-<div id="mnLogPrint"></div></div><div class="card noprint" id="mnA3Card"><h3>🖨️ 國琳月菜單轉 A3 公告版（獨立工具，與菜單溫度連動）</h3>
-<p class="small">轉換功能已獨立成網站：上傳國琳月菜單 Excel → 每月一張 A3、每週一色，顏色／字體／字級自選，列印 A3 或下載 Excel。在那邊按「🍽️ 一鍵送菜單溫度」，菜單會送回這裡預覽確認週別後歸檔（已填溫度／人數／監測者保留不蓋）。</p>
+<div id="mnLogPrint"></div></div></section>
+<section id="t-menua3" class="hide"><div class="card">
+<h3 style="margin:4px 0">🖨️ 菜單A3（國琳月菜單轉 A3 公告版）</h3>
+<p class="small">上傳國琳月菜單 Excel → 每月一張 A3、每週一色，顏色／字體／字級自選，列印 A3 或下載 Excel；按「🍽️ 一鍵送菜單溫度」可把菜單送回午餐系統，在本頁籤下方預覽確認週別後歸檔（已填溫度／人數／監測者保留不蓋）。</p>
+<p><button class="primary" onclick="window.open('https://hwes-it.github.io/haihu-menu-a3/','_blank')">↗️ 新分頁開啟菜單A3</button></p>
+<iframe id="menuA3Frame" data-src="https://hwes-it.github.io/haihu-menu-a3/" title="海湖國小國琳月菜單轉 A3 公告版" style="width:100%;height:calc(100vh - 260px);min-height:560px;border:1px solid #bae6fd;border-radius:12px;background:#fff"></iframe>
+</div>
+<div class="card noprint" id="mnA3Card"><h3>🖨️ 國琳月菜單轉 A3 公告版（與菜單溫度連動）</h3>
+<p class="small">轉換功能已獨立成網站：上傳國琳月菜單 Excel → 每月一張 A3、每週一色，顏色／字體／字級自選，列印 A3 或下載 Excel。在下方畫面或獨立站按「🍽️ 一鍵送菜單溫度」，菜單會送到本頁籤下方預覽確認週別後歸檔到菜單溫度（已填溫度／人數／監測者保留不蓋）。</p>
 <div class="toolbar"><a href="https://hwes-it.github.io/haihu-menu-a3/" target="_blank" rel="noopener"><button class="primary" type="button">🖨️ 開啟菜單轉 A3 獨立站</button></a>
 <button onclick="mnA3CheckPending(true)">🔄 檢查有沒有送來的菜單</button>
 <label class="small">換裝置時上傳匯入 JSON <input type="file" id="mnA3JsonFile" accept=".json,application/json" onchange="mnA3LoadJSONFile(this)"></label></div>
@@ -540,8 +548,9 @@ async function toggleCompanyFuel(on){
 async function login(){await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{hd:APP_CONFIG.SCHOOL_DOMAIN}}})}
 async function logout(){await sb.auth.signOut();location.reload()}
 function tab(t,btn){try{collectStaffDom();collectFixedDom()}catch(e){}document.querySelectorAll('nav button[data-t]').forEach(b=>b.classList.toggle('on',b===btn));
- ['overview','daily','reports','cashier','fuel','overtime','budget','guidance','bread','menu','abnormal','sticker','satisfaction','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));
- if(t==='satisfaction'){const f=$('satFrame');if(f&&!f.src)f.src=f.dataset.src}}
+ ['overview','daily','reports','cashier','fuel','overtime','budget','guidance','bread','menu','menua3','abnormal','sticker','satisfaction','a3','kitchen','base','staff','import'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));
+ if(t==='satisfaction'){const f=$('satFrame');if(f&&!f.src)f.src=f.dataset.src}
+ if(t==='menua3'){const f=$('menuA3Frame');if(f&&!f.src)f.src=f.dataset.src;mnA3CheckPending(false)}}
 async function init(){
  const {data:{session}}=await sb.auth.getSession(); if(!session)return;
  const user=session.user;
@@ -551,7 +560,7 @@ async function init(){
  const now=new Date();$('a3y').value=now.getFullYear()-1911;$('a3m').value=now.getMonth()+1;$('ky').value=$('a3y').value;$('km').value=$('a3m').value;
  await loadAll();
  if(new URLSearchParams(location.search).get('menuImport')==='1'||localStorage.getItem(MN_A3_PENDING_KEY)){
-  tab('menu',document.querySelector('[data-t="menu"]'));mnA3CheckPending(false);
+  tab('menua3',document.querySelector('[data-t="menua3"]'));mnA3CheckPending(false);
  }
 }
 async function loadAll(){
